@@ -1,0 +1,29 @@
+import { Routes, Route } from 'react-router-dom';
+import AuthGate from './components/AuthGate';
+import Sidebar from './components/Sidebar';
+import Dashboard from './pages/Dashboard';
+import Tickets from './pages/Tickets';
+import Analytics from './pages/Analytics';
+import Vendors from './pages/Vendors';
+import Team from './pages/Team';
+import Settings from './pages/Settings';
+
+export default function App() {
+  return (
+    <AuthGate>
+      <div className="min-h-screen flex bg-slate-50">
+        <Sidebar />
+        <main className="flex-1 min-w-0">
+          <Routes>
+            <Route path="/"          element={<Dashboard />} />
+            <Route path="/tickets"   element={<Tickets />} />
+            <Route path="/analytics" element={<Analytics />} />
+            <Route path="/vendors"   element={<Vendors />} />
+            <Route path="/team"      element={<Team />} />
+            <Route path="/settings"  element={<Settings />} />
+          </Routes>
+        </main>
+      </div>
+    </AuthGate>
+  );
+}
