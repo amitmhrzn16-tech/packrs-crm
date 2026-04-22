@@ -1,29 +1,41 @@
 # Packrs CRM — Courier Ticket Management System
 
-Laravel 11 API + React 18 SPA for a courier logistics operations team.
+Laravel API + React 18 SPA in a **single project root** (one `composer install`, one `npm install`, one folder to run).
 
 ## Stack
 
-- **Backend:** Laravel 11, Sanctum auth, MySQL/Postgres, Slack + WhatsApp integrations.
-- **Frontend:** React 18 + Vite, Tailwind CSS (slate/indigo palette), Framer Motion, Lucide-React, TanStack Query.
+- **Backend:** Laravel 13, Sanctum auth, SQLite/MySQL/Postgres, Slack + WhatsApp integrations.
+- **Frontend:** React 18 + Vite (via `laravel-vite-plugin`), Tailwind CSS (slate/indigo palette), Framer Motion, Lucide-React, TanStack Query.
 
 ## Layout
 
 ```
-backend/    # Laravel API (drop into a fresh `laravel new` project)
-frontend/   # React + Vite SPA
+app/                 # Laravel
+resources/js/        # React SPA (Vite entry: main.jsx)
+routes/api.php       # JSON API (/api/...)
+public/              # Web root (MAMP/Apache document root → public/)
 ```
 
-## Backend setup
+## Setup
+
+PHP **8.3+** is supported. If `composer install` complains about the lock file and PHP versions, run `composer update` once on your machine to refresh `composer.lock`, then commit the result if you work in a team.
 
 ```bash
-cd backend
 composer install
+npm install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
-php artisan serve
+npm run dev
 ```
+
+`npm run dev` starts **PHP `artisan serve`** and **Vite** together. Open the URL shown for the PHP server (typically `http://127.0.0.1:8000`). The SPA and `/api` share that origin, so you do not need a separate `VITE_API_URL` unless you split hosts again.
+
+### MAMP / Apache
+
+Point the virtual host document root to the `public/` directory inside this repo.
+
+### WhatsApp / Slack (optional)
 
 Add to `config/services.php`:
 
@@ -39,15 +51,12 @@ Add to `config/services.php`:
 ],
 ```
 
-## Frontend setup
+## Production build
 
 ```bash
-cd frontend
-npm install
-npm run dev
+npm run build
+php artisan serve
 ```
-
-Set `VITE_API_URL=http://localhost:8000/api` in `frontend/.env`.
 
 ## Resolution semantics
 
