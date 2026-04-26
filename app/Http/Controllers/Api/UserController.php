@@ -78,4 +78,22 @@ class UserController extends Controller
         $user->update($data);
         return response()->json(['data' => $user]);
     }
+
+    public function destroy(Request $request, User $user): JsonResponse
+    {
+        $actor = $request->user();
+        abort_unless(
+            $actor?->isAdmin() || $actor?->hasPermission('team.delete'),
+            403,
+            'You do not have permission to delete team members.',
+        );
+
+        if ($actor && $actor->id === $user->id) {
+            abort(422, 'You cannot delete your own account.');
+        }
+
+        $user->delete();
+
+        return response()->json(['data' => true]);
+    }
 }
