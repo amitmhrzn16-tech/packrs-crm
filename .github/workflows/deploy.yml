@@ -5,6 +5,11 @@
 #   DEPLOY_PATH    — absolute path to this repo on the server (clone must already exist)
 #
 # Server needs: PHP 8.3, Composer, Git, Node/npm (for Vite build), .env with APP_KEY and DB_*, queue worker optional.
+#
+# Git on the server: DEPLOY_PATH must be a clone (has .git) with remote "origin" pointing at this GitHub repo.
+# The deploy user must be able to `git fetch` from GitHub (repo Deploy key read-only + private key on server,
+# or HTTPS remote + token). The key used for GitHub Actions → VPS SSH is only for the server; it does not
+# authenticate git clone/fetch to GitHub.
 
 name: Deploy
 
@@ -36,6 +41,15 @@ jobs:
           script: |
             set -euo pipefail
             cd "${{ secrets.DEPLOY_PATH }}"
+            if [ ! -e .git ]; then
+              echo "ERROR: DEPLOY_PATH is not a git clone (.git missing). Clone the repo here first."
+              exit 1
+            fi
+            if ! git remote get-url origin >/dev/null 2>&1; then
+              echo "ERROR: git remote 'origin' is missing. On the server: git remote add origin git@github.com:amitmhrzn16-tech/packrs-crm.git"
+              exit 1
+            fi
+            echo "Using origin: $(git remote get-url origin)"
             git fetch origin main
             git reset --hard origin/main
             bash scripts/deploy.sh
