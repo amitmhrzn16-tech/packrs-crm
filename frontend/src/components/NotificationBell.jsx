@@ -1,0 +1,152 @@
+import { useEffect, useRef, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Bell, CheckCheck, Ticket, MessageCircle, MessageSquare, ListTodo, AtSign, UserCheck } from 'lucide-react';
+import { notificationsApi } from '../lib/api';
+
+const TYPE_ICONS = {
+  'ticket.created':    Ticket,
+  'ticket.assigned':   UserCheck,
+  'ticket.commented':  MessageCircle,
+  'ticket.mentioned':  AtSign,
+  'todo.assigned':     ListTodo,
+  'chat.mentioned':    AtSign,
+  'chat.message':      MessageSquare,
+};
+
+const TYPE_TONES = {
+  'ticket.created':    'bg-indigo-100 text-indigo-700',
+  'ticket.assigned':   'bg-emerald-100 text-emerald-700',
+  'ticket.commented':  'bg-slate-100 text-slate-700',
+  'ticket.mentioned':  'bg-amber-100 text-amber-700',
+  'todo.assigned':     'bg-purple-100 text-purple-700',
+  'chat.mentioned':    'bg-amber-100 text-amber-700',
+  'chat.message':      'bg-sky-100 text-sky-700',
+};
+
+export default function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+
+  const { data } = useQuery({
+    queryKey: ['notifications'],
+    queryFn:  notificationsApi.list,
+    refetchInterval: 30000,
+  });
+
+  const readOne = useMutation({
+    mutationFn: (id) => notificationsApi.read(id),
+    onSuccess:  () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+  const readAll = useMutation({
+    mutationFn: () => notificationsApi.readAll(),
+    onSuccess:  () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', onClick);
+    return () => document.removeEventListener('mousedown', onClick);
+  }, [open]);
+
+  const items  = data?.data ?? [];
+  const unread = data?.unread_count ?? 0;
+
+  const click = (n) => {
+    if (!n.read_at) readOne.mutate(n.id);
+    setOpen(false);
+    if (n.url) navigate(n.url);
+  };
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="relative p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+        title="Notifications"
+      >
+        <Bell size={18} />
+        {unread > 0 && (
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[9px] font-bold text-white grid place-items-center">
+            {unread > 99 ? '99+' : unread}
+          </span>
+        )}
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.98 }}
+            transition={{ duration: 0.12 }}
+            className="absolute bottom-0 left-full ml-2 w-[380px] max-h-[520px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 flex flex-col"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+              <div className="font-semibold text-slate-900 text-sm">Notifications</div>
+              {unread > 0 && (
+                <button
+                  onClick={() => readAll.mutate()}
+                  className="text-[11px] text-indigo-600 font-medium hover:text-indigo-700 inline-flex items-center gap-1"
+                >
+                  <CheckCheck size={12} /> Mark all read
+                </button>
+              )}
+            </div>
+
+            <div className="overflow-y-auto flex-1">
+              {items.length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs text-slate-500 italic">
+                  You're all caught up.
+                </div>
+              ) : (
+                items.map((n) => {
+                  const Icon = TYPE_ICONS[n.type] ?? Bell;
+                  const tone = TYPE_TONES[n.type] ?? 'bg-slate-100 text-slate-500';
+                  const isUnread = !n.read_at;
+                  return (
+                    <button
+                      key={n.id}
+                      onClick={() => click(n)}
+                      className={`w-full text-left px-4 py-3 flex items-start gap-3 border-b border-slate-50 hover:bg-slate-50 transition-colors ${isUnread ? 'bg-indigo-50/30' : ''}`}
+                    >
+                      <div className={`h-8 w-8 rounded-lg grid place-items-center shrink-0 ${isUnread ? tone : 'bg-slate-100 text-slate-500'}`}>
+                        <Icon size={14} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start gap-2">
+                          <div className={`text-sm ${isUnread ? 'font-semibold text-slate-900' : 'text-slate-700'} truncate flex-1`}>
+                            {n.title}
+                          </div>
+                          {isUnread && <span className="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 shrink-0" />}
+                        </div>
+                        {n.body && <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.body}</div>}
+                        <div className="text-[10px] text-slate-400 mt-1">
+                          {n.actor?.name ?? 'System'} · {relativeTime(n.created_at)}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function relativeTime(iso) {
+  if (!iso) return '';
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60)    return 'just now';
+  if (diff < 3600)  return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`;
+  return new Date(iso).toLocaleDateString();
+}

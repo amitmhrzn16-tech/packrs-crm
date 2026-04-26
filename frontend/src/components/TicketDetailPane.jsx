@@ -1,11 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CheckCircle2 } from 'lucide-react';
-import { ticketsApi } from '../lib/api';
+import { Bell, CheckCircle2, FileDown, Share2, Check, Send, RotateCcw, X, Trash2 } from 'lucide-react';
+import { authApi, chatApi, ticketsApi, PRINT_URL } from '../lib/api';
 import LogTimeline from './LogTimeline';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
-export default function TicketDetailPane({ selected, onResolve }) {
+export default function TicketDetailPane({ selected, onResolve, onDeleted }) {
   const detail = useQuery({
     queryKey: ['ticket', selected?.id],
     queryFn:  () => ticketsApi.get(selected.id),
@@ -24,8 +25,8 @@ export default function TicketDetailPane({ selected, onResolve }) {
           transition={{ duration: 0.25 }}
           className="card p-6 h-fit sticky top-6"
         >
-          <div className="flex items-start justify-between">
-            <div>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
               <p className="font-mono text-xs text-slate-500 mb-1">{ticket.tracking_code}</p>
               <h3 className="text-lg font-semibold text-slate-900">{ticket.subject}</h3>
               <div className="mt-2 flex items-center gap-2">
@@ -33,12 +34,21 @@ export default function TicketDetailPane({ selected, onResolve }) {
                 <PriorityBadge priority={ticket.priority} />
               </div>
             </div>
-            {ticket.status !== 'resolved' && (
-              <button onClick={() => onResolve?.(ticket)} className="btn-primary text-xs py-1.5 px-3">
-                <CheckCircle2 size={14} /> Resolve
-              </button>
-            )}
+            <div className="flex flex-col items-end gap-2 shrink-0">
+              {ticket.status === 'resolved' ? (
+                <ReopenControl ticket={ticket} />
+              ) : (
+                <>
+                  <button onClick={() => onResolve?.(ticket)} className="btn-primary text-xs py-1.5 px-3">
+                    <CheckCircle2 size={14} /> Resolve
+                  </button>
+                  <StatusChanger ticket={ticket} />
+                </>
+              )}
+            </div>
           </div>
+
+          <TicketActions ticket={ticket} onDeleted={onDeleted} />
 
           <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
             {ticket.vendor && (
@@ -53,9 +63,25 @@ export default function TicketDetailPane({ selected, onResolve }) {
             {ticket.root_cause && <MetaItem label="Root cause" value={formatCause(ticket.root_cause)} span />}
           </dl>
 
+          {ticket.description && (
+            <div className="mt-5">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Description</h4>
+              <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
+            </div>
+          )}
+
+          {ticket.resolution_notes && (
+            <div className="mt-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Resolution notes</h4>
+              <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.resolution_notes}</p>
+            </div>
+          )}
+
           <hr className="my-5 border-slate-100" />
 
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4">Activity</h4>
+          <CommentComposer ticketId={ticket.id} />
+
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4 mt-6">Activity</h4>
           <LogTimeline logs={ticket.logs ?? []} />
         </motion.aside>
       ) : (
@@ -77,6 +103,185 @@ export default function TicketDetailPane({ selected, onResolve }) {
   );
 }
 
+const STATUS_OPTIONS = [
+  { value: 'created',          label: 'Created' },
+  { value: 'picked_up',        label: 'Picked Up' },
+  { value: 'in_transit',       label: 'In Transit' },
+  { value: 'out_for_delivery', label: 'Out for Delivery' },
+  { value: 'delayed',          label: 'Delayed' },
+  { value: 'delivered',        label: 'Delivered' },
+  { value: 'cancelled',        label: 'Cancelled' },
+];
+
+function StatusChanger({ ticket }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState(null);
+
+  const mutation = useMutation({
+    mutationFn: (status) => ticketsApi.update(ticket.id, { status }),
+    onSuccess: () => {
+      setError(null);
+      qc.invalidateQueries({ queryKey: ['ticket', ticket.id] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+    },
+    onError: (e) => {
+      setError(e?.response?.data?.message ?? 'Could not change status.');
+    },
+  });
+
+  const onChange = (e) => {
+    const next = e.target.value;
+    if (!next || next === ticket.status || mutation.isPending) return;
+    mutation.mutate(next);
+  };
+
+  return (
+    <div className="flex flex-col items-end gap-1">
+      <label className="text-[10px] uppercase tracking-wider font-semibold text-slate-400">
+        Change status
+      </label>
+      <select
+        value={ticket.status}
+        onChange={onChange}
+        disabled={mutation.isPending}
+        className="text-xs rounded-lg border border-slate-200 bg-white px-2 py-1.5 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none disabled:opacity-60"
+      >
+        {STATUS_OPTIONS.map((s) => (
+          <option key={s.value} value={s.value}>{s.label}</option>
+        ))}
+      </select>
+      {error && <span className="text-[11px] text-red-600">{error}</span>}
+    </div>
+  );
+}
+
+function ReopenControl({ ticket }) {
+  const qc = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [nextStatus, setNextStatus] = useState('in_transit');
+  const [error, setError] = useState(null);
+
+  const mutation = useMutation({
+    mutationFn: () => ticketsApi.reopen(ticket.id, { reason: reason.trim(), status: nextStatus }),
+    onSuccess: () => {
+      setOpen(false);
+      setReason('');
+      setError(null);
+      qc.invalidateQueries({ queryKey: ['ticket', ticket.id] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+    },
+    onError: (e) => {
+      setError(
+        e?.response?.data?.message
+          ?? Object.values(e?.response?.data?.errors ?? {})[0]?.[0]
+          ?? 'Could not re-open the ticket.',
+      );
+    },
+  });
+
+  const valid = reason.trim().length >= 5;
+
+  return (
+    <>
+      <div className="flex flex-col items-end gap-1">
+        <span className="inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-semibold text-emerald-600">
+          <Check size={11} /> Resolved · status locked
+        </span>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="btn-secondary text-xs py-1.5 px-3"
+        >
+          <RotateCcw size={13} /> Re-open ticket
+        </button>
+      </div>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => !mutation.isPending && setOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: 12, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.98 }}
+              transition={{ duration: 0.2 }}
+              onClick={(e) => e.stopPropagation()}
+              className="card w-full max-w-md p-6"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-semibold text-slate-900">Re-open ticket</h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {ticket.tracking_code} · this will clear the resolution and move the ticket back into the active board.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => !mutation.isPending && setOpen(false)}
+                  className="p-1.5 -mr-1 -mt-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                  aria-label="Close"
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <label className="block mt-4 text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+                Reason for re-opening <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={3}
+                placeholder="Explain why this ticket needs to be re-opened (min 5 characters)…"
+                className="mt-1 w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none resize-y"
+                disabled={mutation.isPending}
+              />
+
+              <label className="block mt-3 text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+                Move back to status
+              </label>
+              <select
+                value={nextStatus}
+                onChange={(e) => setNextStatus(e.target.value)}
+                disabled={mutation.isPending}
+                className="mt-1 w-full text-sm rounded-lg border border-slate-200 bg-white px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+              >
+                {STATUS_OPTIONS.map((s) => (
+                  <option key={s.value} value={s.value}>{s.label}</option>
+                ))}
+              </select>
+
+              {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+
+              <div className="mt-5 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => !mutation.isPending && setOpen(false)}
+                  className="btn-secondary text-xs py-1.5 px-3"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => mutation.mutate()}
+                  disabled={!valid || mutation.isPending}
+                  className="btn-primary text-xs py-1.5 px-3 disabled:opacity-50"
+                >
+                  <RotateCcw size={13} /> {mutation.isPending ? 'Re-opening…' : 'Re-open ticket'}
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
 function MetaItem({ label, value, span = false }) {
   return (
     <div className={span ? 'col-span-2' : ''}>
@@ -88,4 +293,125 @@ function MetaItem({ label, value, span = false }) {
 
 function formatCause(c) {
   return c.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+function CommentComposer({ ticketId }) {
+  const qc = useQueryClient();
+  const [body, setBody] = useState('');
+  const [error, setError] = useState(null);
+
+  const mutation = useMutation({
+    mutationFn: (text) => ticketsApi.comment(ticketId, text),
+    onSuccess: () => {
+      setBody('');
+      setError(null);
+      qc.invalidateQueries({ queryKey: ['ticket', ticketId] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+    },
+    onError: (e) => {
+      setError(e?.response?.data?.message ?? 'Could not post the comment. Please try again.');
+    },
+  });
+
+  const trimmed = body.trim();
+  const submit = () => {
+    if (!trimmed || mutation.isPending) return;
+    mutation.mutate(trimmed);
+  };
+
+  return (
+    <div>
+      <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Add a comment</h4>
+      <textarea
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') submit();
+        }}
+        placeholder="Note an update, ask a teammate (use @name to mention), or paste a customer reply…"
+        rows={3}
+        className="w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none resize-y"
+        disabled={mutation.isPending}
+      />
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <p className="text-[11px] text-slate-400">⌘/Ctrl + Enter to send</p>
+        <div className="flex items-center gap-2">
+          {error && <span className="text-xs text-red-600">{error}</span>}
+          <button
+            type="button"
+            onClick={submit}
+            disabled={!trimmed || mutation.isPending}
+            className="btn-primary text-xs py-1.5 px-3 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            <Send size={13} /> {mutation.isPending ? 'Posting…' : 'Post comment'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TicketActions({ ticket, onDeleted }) {
+  const qc = useQueryClient();
+  const [shared, setShared] = useState(false);
+  const me = useQuery({ queryKey: ['me'], queryFn: () => authApi.me(), retry: false });
+  const canDelete = me.data?.permissions?.includes('tickets.delete');
+
+  const share = useMutation({
+    mutationFn: () => chatApi.shareTicket(ticket.id, null, `Please take a look at this ticket.`),
+    onSuccess:  () => {
+      setShared(true);
+      setTimeout(() => setShared(false), 2200);
+    },
+  });
+
+  const remove = useMutation({
+    mutationFn: () => ticketsApi.remove(ticket.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+      qc.removeQueries({ queryKey: ['ticket', ticket.id] });
+      onDeleted?.(ticket);
+    },
+  });
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <a
+        href={PRINT_URL(ticket.id)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="btn-secondary text-xs py-1.5 px-3"
+      >
+        <FileDown size={13} /> Export PDF
+      </a>
+      <button
+        type="button"
+        onClick={() => !share.isPending && share.mutate()}
+        disabled={share.isPending || shared}
+        className="btn-secondary text-xs py-1.5 px-3 disabled:opacity-50"
+      >
+        {shared
+          ? (<><Check size={13} className="text-emerald-600" /> Shared to #general</>)
+          : (<><Share2 size={13} /> {share.isPending ? 'Sharing…' : 'Share to team'}</>)}
+      </button>
+      {canDelete && (
+        <button
+          type="button"
+          onClick={() => {
+            if (remove.isPending) return;
+            if (confirm(`Permanently delete ticket ${ticket.tracking_code}? This cannot be undone.`)) {
+              remove.mutate();
+            }
+          }}
+          disabled={remove.isPending}
+          className="text-xs py-1.5 px-3 inline-flex items-center gap-2 rounded-xl bg-red-50 text-red-700 font-medium hover:bg-red-100 disabled:opacity-50"
+        >
+          <Trash2 size={13} /> {remove.isPending ? 'Deleting…' : 'Delete ticket'}
+        </button>
+      )}
+      {remove.isError && (
+        <span className="text-xs text-red-600">{remove.error?.response?.data?.message ?? 'Could not delete.'}</span>
+      )}
+    </div>
+  );
 }

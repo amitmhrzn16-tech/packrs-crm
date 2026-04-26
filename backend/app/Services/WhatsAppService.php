@@ -63,6 +63,42 @@ class WhatsAppService
         );
     }
 
+    /**
+     * Send a free-form text message (used by the chat-bot replies).
+     */
+    public function sendText(string $to, string $body): bool
+    {
+        if (!$this->endpoint || !$this->token) {
+            Log::warning('WhatsApp credentials not configured; skipping sendText.', ['to' => $to]);
+            return false;
+        }
+
+        try {
+            $response = Http::withToken($this->token)
+                ->acceptJson()
+                ->timeout(10)
+                ->post($this->endpoint, [
+                    'messaging_product' => 'whatsapp',
+                    'to'                => $to,
+                    'type'              => 'text',
+                    'text'              => ['body' => $body],
+                ]);
+
+            if ($response->failed()) {
+                Log::error('WhatsApp sendText failed', [
+                    'status' => $response->status(),
+                    'body'   => $response->body(),
+                ]);
+                return false;
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('WhatsApp sendText threw', ['error' => $e->getMessage()]);
+            return false;
+        }
+    }
+
     private function sendTemplate(string $to, string $template, array $variables): bool
     {
         if (!$this->endpoint || !$this->token) {

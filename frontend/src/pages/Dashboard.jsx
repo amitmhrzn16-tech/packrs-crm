@@ -5,6 +5,7 @@ import TicketBoard from '../components/TicketBoard';
 import TicketDetailPane from '../components/TicketDetailPane';
 import ResolutionModal from '../components/ResolutionModal';
 import NewTicketModal from '../components/NewTicketModal';
+import TodoList from '../components/TodoList';
 
 export default function Dashboard() {
   const [selected, setSelected] = useState(null);
@@ -36,7 +37,10 @@ export default function Dashboard() {
           />
         </div>
 
-        <TicketDetailPane selected={selected} onResolve={setResolveFor} />
+        <div className="space-y-6">
+          <TodoList />
+          <TicketDetailPane selected={selected} onResolve={setResolveFor} />
+        </div>
       </div>
 
       <ResolutionModal ticket={resolveFor} open={Boolean(resolveFor)} onClose={() => setResolveFor(null)} />
