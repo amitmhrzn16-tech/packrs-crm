@@ -10,12 +10,13 @@ export COMPOSER_ALLOW_SUPERUSER="${COMPOSER_ALLOW_SUPERUSER:-1}"
 
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
+echo ">> Database migrations (php artisan migrate --force)"
+php artisan migrate --force --no-interaction
+
 if command -v npm >/dev/null 2>&1; then
   npm ci
   npm run build
 fi
-
-php artisan migrate --force
 
 php artisan config:cache
 php artisan route:cache
