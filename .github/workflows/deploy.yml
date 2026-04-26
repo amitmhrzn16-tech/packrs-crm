@@ -1,0 +1,41 @@
+# Deploys on every push to main. Configure repository secrets:
+#   DEPLOY_HOST    — server hostname or IP
+#   DEPLOY_USER    — SSH login (e.g. deploy, ubuntu)
+#   DEPLOY_SSH_KEY — private key (PEM) for that user; public key in ~/.ssh/authorized_keys on server
+#   DEPLOY_PATH    — absolute path to this repo on the server (clone must already exist)
+#
+# Server needs: PHP 8.3, Composer, Git, Node/npm (for Vite build), .env with APP_KEY and DB_*, queue worker optional.
+
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H "${{ secrets.DEPLOY_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Run deploy on server
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          command_timeout: 30m
+          script: |
+            set -euo pipefail
+            cd "${{ secrets.DEPLOY_PATH }}"
+            git fetch origin main
+            git reset --hard origin/main
+            bash scripts/deploy.sh
