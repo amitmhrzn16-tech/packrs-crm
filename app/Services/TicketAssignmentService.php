@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\Notification;
 
 class TicketAssignmentService
 {
-    public function __construct(private readonly WhatsAppService $whatsapp) {}
+    public function __construct(
+        private readonly WhatsAppService $whatsapp,
+        private readonly NotifyService $notify,
+    ) {}
 
     /**
      * Auto-assign a ticket. If $userId is null, use round-robin load balancing
@@ -46,6 +49,20 @@ class TicketAssignmentService
                 'to_value'   => (string) $assignee->id,
                 'comment'    => "Assigned to {$assignee->name}",
             ]);
+
+            // In-app notification — drives the bell dropdown.
+            if (!$previousAssignee || (int) $previousAssignee !== (int) $assignee->id) {
+                $this->notify->notify(
+                    recipients: $assignee,
+                    type:  'ticket.assigned',
+                    title: "You've been assigned {$ticket->tracking_code}",
+                    body:  $ticket->subject . ' · priority ' . $ticket->priority,
+                    url:   "/tickets?focus={$ticket->id}",
+                    targetType: 'ticket',
+                    targetId:   $ticket->id,
+                    actor: $actor,
+                );
+            }
 
             // Fire notifications (queued via Laravel Notification system).
             try {

@@ -43,6 +43,13 @@ class TicketResource extends JsonResource
                 'name' => $this->creator?->name,
             ]),
             'logs'             => TicketLogResource::collection($this->whenLoaded('logs')),
+            'latest_comment'   => $this->whenLoaded('latestComment', fn () => $this->latestComment ? [
+                'id'         => $this->latestComment->id,
+                'comment'    => $this->latestComment->comment,
+                'actor_name' => $this->latestComment->actor?->name,
+                'created_at' => $this->latestComment->created_at?->toIso8601String(),
+            ] : null),
+            'comments_count'   => $this->when($this->comments_count !== null, fn () => (int) $this->comments_count),
             'assigned_at'      => $this->assigned_at?->toIso8601String(),
             'resolved_at'      => $this->resolved_at?->toIso8601String(),
             'created_at'       => $this->created_at?->toIso8601String(),

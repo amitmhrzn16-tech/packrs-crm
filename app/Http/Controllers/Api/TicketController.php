@@ -9,6 +9,7 @@ use App\Http\Resources\TicketResource;
 use App\Models\Ticket;
 use App\Models\TicketLog;
 use App\Models\User;
+use App\Services\NotifyService;
 use App\Services\TicketAssignmentService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
@@ -20,11 +21,14 @@ class TicketController extends Controller
     public function __construct(
         private readonly TicketAssignmentService $assignments,
         private readonly WhatsAppService $whatsapp,
+        private readonly NotifyService $notify,
     ) {}
 
     public function index(Request $request): JsonResponse
     {
-        $query = Ticket::query()->with(['assignee', 'creator', 'vendor']);
+        $query = Ticket::query()
+            ->with(['assignee', 'creator', 'vendor', 'latestComment.actor'])
+            ->withCount(['logs as comments_count' => fn ($q) => $q->where('event', 'comment')]);
 
         if ($status = $request->query('status')) {
             $query->where('status', $status);
@@ -34,6 +38,14 @@ class TicketController extends Controller
         }
         if ($assignee = $request->query('assigned_to')) {
             $query->where('assigned_to', $assignee);
+        }
+        if ($vendorId = $request->query('vendor_id')) {
+            $query->where('vendor_id', $vendorId);
+        }
+        if ($vendorName = $request->query('vendor')) {
+            $query->whereHas('vendor', function ($q) use ($vendorName) {
+                $q->where('name', 'like', "%{$vendorName}%");
+            });
         }
         if ($search = $request->query('q')) {
             $query->where(function ($q) use ($search) {
@@ -57,8 +69,13 @@ class TicketController extends Controller
     public function store(StoreTicketRequest $request): JsonResponse
     {
         $ticket = DB::transaction(function () use ($request) {
+            $payload = $request->validated();
+            // Defer assignment to the assignment service so it can fire the
+            // ticket.assigned notification on the first assignee change.
+            unset($payload['assigned_to']);
+
             $ticket = Ticket::create([
-                ...$request->validated(),
+                ...$payload,
                 'tracking_code' => Ticket::generateTrackingCode(),
                 'created_by'    => $request->user()->id,
                 'status'        => 'created',
@@ -87,6 +104,17 @@ class TicketController extends Controller
             return $ticket;
         });
 
+        $this->notify->notifyWithPermission(
+            permission: 'tickets.view',
+            type:  'ticket.created',
+            title: "New ticket: {$ticket->subject}",
+            body:  "{$ticket->tracking_code} · {$ticket->customer_name} · priority {$ticket->priority}",
+            url:   "/tickets?focus={$ticket->id}",
+            targetType: 'ticket',
+            targetId:   $ticket->id,
+            actor: $request->user(),
+        );
+
         return (new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'logs.actor'])))
             ->response()
             ->setStatusCode(201);
@@ -95,6 +123,10 @@ class TicketController extends Controller
     public function update(UpdateTicketRequest $request, Ticket $ticket): TicketResource
     {
         $data = $request->validated();
+
+        if (isset($data['status']) && $data['status'] !== $ticket->status && $ticket->status === 'resolved') {
+            abort(422, 'Resolved tickets cannot be re-categorised. Use the re-open action instead.');
+        }
 
         DB::transaction(function () use ($ticket, $data, $request) {
             $originalStatus   = $ticket->status;
@@ -128,9 +160,32 @@ class TicketController extends Controller
 
     public function destroy(Ticket $ticket): JsonResponse
     {
-        abort_unless(auth()->user()->isAdmin(), 403);
+        $user = auth()->user();
+        abort_unless($user?->isAdmin() || $user?->hasPermission('tickets.delete'), 403, 'You do not have permission to delete tickets.');
         $ticket->delete();
         return response()->json(null, 204);
+    }
+
+    public function bulkDelete(Request $request): JsonResponse
+    {
+        $user = auth()->user();
+        abort_unless(
+            $user?->isAdmin() || $user?->hasPermission('tickets.bulk_delete'),
+            403,
+            'You do not have permission to bulk-delete tickets.',
+        );
+
+        $data = $request->validate([
+            'ids'   => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer', 'exists:tickets,id'],
+        ]);
+
+        $deleted = Ticket::whereIn('id', $data['ids'])->delete();
+
+        return response()->json([
+            'message' => "Deleted {$deleted} ticket(s).",
+            'data'    => ['deleted' => $deleted],
+        ]);
     }
 
     public function assign(Request $request, Ticket $ticket): TicketResource
@@ -172,6 +227,47 @@ class TicketController extends Controller
         return new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'logs.actor']));
     }
 
+    public function reopen(Request $request, Ticket $ticket): TicketResource
+    {
+        if ($ticket->status !== 'resolved') {
+            abort(422, 'Only resolved tickets can be re-opened.');
+        }
+
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'min:5'],
+            'status' => ['nullable', 'in:created,picked_up,in_transit,out_for_delivery,delayed,delivered,cancelled'],
+        ]);
+
+        $nextStatus = $data['status'] ?? 'in_transit';
+        $reason     = trim($data['reason']);
+
+        DB::transaction(function () use ($ticket, $nextStatus, $reason, $request) {
+            $ticket->fill([
+                'root_cause'       => null,
+                'resolution_notes' => null,
+            ])->save();
+
+            $this->assignments->transitionStatus(
+                $ticket,
+                $nextStatus,
+                $request->user(),
+                "Re-opened: {$reason}",
+            );
+
+            TicketLog::create([
+                'ticket_id'  => $ticket->id,
+                'actor_type' => User::class,
+                'actor_id'   => $request->user()?->id,
+                'event'      => 'reopened',
+                'from_value' => 'resolved',
+                'to_value'   => $nextStatus,
+                'comment'    => $reason,
+            ]);
+        });
+
+        return new TicketResource($ticket->fresh(['assignee', 'creator', 'vendor', 'logs.actor']));
+    }
+
     public function comment(Request $request, Ticket $ticket): JsonResponse
     {
         $data = $request->validate([
@@ -186,9 +282,61 @@ class TicketController extends Controller
             'comment'    => $data['comment'],
         ]);
 
+        $recipients = collect([$ticket->assigned_to, $ticket->created_by])
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $mentionIds = $this->extractMentions($data['comment']);
+
+        $this->notify->notify(
+            recipients: $recipients,
+            type:   'ticket.commented',
+            title:  "New comment on {$ticket->tracking_code}",
+            body:   \Illuminate\Support\Str::limit($data['comment'], 140),
+            url:    "/tickets?focus={$ticket->id}",
+            targetType: 'ticket',
+            targetId:   $ticket->id,
+            actor:  $request->user(),
+        );
+
+        if (!empty($mentionIds)) {
+            $this->notify->notify(
+                recipients: $mentionIds,
+                type:   'ticket.mentioned',
+                title:  "You were mentioned on {$ticket->tracking_code}",
+                body:   \Illuminate\Support\Str::limit($data['comment'], 140),
+                url:    "/tickets?focus={$ticket->id}",
+                targetType: 'ticket',
+                targetId:   $ticket->id,
+                actor:  $request->user(),
+            );
+        }
+
         return response()->json([
             'message' => 'Comment recorded.',
             'ticket'  => new TicketResource($ticket->fresh(['assignee', 'logs.actor'])),
         ]);
+    }
+
+    private function extractMentions(string $body): array
+    {
+        if (!preg_match_all('/@([a-zA-Z0-9._-]+)/', $body, $m)) {
+            return [];
+        }
+        $handles = array_unique($m[1]);
+        if (empty($handles)) return [];
+
+        return User::query()
+            ->where(function ($q) use ($handles) {
+                foreach ($handles as $h) {
+                    $q->orWhere('email', 'like', $h . '@%')
+                      ->orWhere('name', 'like', str_replace('_', ' ', $h) . '%')
+                      ->orWhere('name', 'like', str_replace('.', ' ', $h) . '%');
+                }
+            })
+            ->pluck('id')
+            ->all();
     }
 }
