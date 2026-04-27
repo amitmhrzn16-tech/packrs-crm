@@ -100,12 +100,25 @@ function CalculatorCard() {
       </Field>
 
       <Field label="To">
-        <select value={toLocation} onChange={(e) => setToLocation(e.target.value)} className="input">
-          {matching.length === 0 && <option value="">No locations configured for this service</option>}
+        <input
+          type="text"
+          value={toLocation}
+          onChange={(e) => setToLocation(e.target.value)}
+          list="rate-to-options"
+          placeholder={matching.length ? 'Type or pick a destination…' : 'No locations configured for this service'}
+          autoComplete="off"
+          className="input"
+        />
+        <datalist id="rate-to-options">
           {matching.map((r) => (
-            <option key={r.id} value={r.to_location}>{r.to_location}</option>
+            <option key={r.id} value={r.to_location}>
+              {r.areas_covered?.length ? `Areas: ${r.areas_covered.slice(0, 3).join(', ')}${r.areas_covered.length > 3 ? '…' : ''}` : ''}
+            </option>
           ))}
-        </select>
+        </datalist>
+        {toLocation && !selectedRate && matching.length > 0 && (
+          <p className="mt-1 text-[11px] text-amber-600">No exact match — pick from the dropdown to calculate.</p>
+        )}
         {selectedRate?.areas_covered?.length > 0 && (
           <p className="mt-1 text-[11px] text-slate-500 flex items-start gap-1">
             <MapPin size={11} className="mt-0.5 shrink-0" />
