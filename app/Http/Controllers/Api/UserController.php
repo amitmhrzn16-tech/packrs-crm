@@ -42,7 +42,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name'     => ['required', 'string', 'max:255'],
             'email'    => ['required', 'email', 'unique:users,email'],
-            'role'     => ['required', Rule::in(['admin', 'manager', 'agent', 'rider'])],
+            'role'     => ['required', Rule::in(['super_admin', 'admin', 'manager', 'agent', 'rider'])],
             'phone'    => ['nullable', 'string', 'max:30'],
             'password' => ['required', 'string', 'min:6'],
         ]);
@@ -63,7 +63,7 @@ class UserController extends Controller
         $data = $request->validate([
             'name'      => ['sometimes', 'string', 'max:255'],
             'email'     => ['sometimes', 'email', Rule::unique('users', 'email')->ignore($user->id)],
-            'role'      => ['sometimes', Rule::in(['admin', 'manager', 'agent', 'rider'])],
+            'role'      => ['sometimes', Rule::in(['super_admin', 'admin', 'manager', 'agent', 'rider'])],
             'phone'     => ['sometimes', 'nullable', 'string', 'max:30'],
             'is_active' => ['sometimes', 'boolean'],
             'password'  => ['sometimes', 'nullable', 'string', 'min:6'],

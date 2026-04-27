@@ -31,6 +31,12 @@ class RolesPermissionsSeeder extends Seeder
         }
 
         $baseline = [
+            'super_admin' => [
+                'label' => 'Super Admin',
+                'description' => 'Full unrestricted access to every module and setting.',
+                'is_system' => true,
+                'permissions' => Permission::pluck('key')->all(),
+            ],
             'admin' => [
                 'label' => 'Administrator',
                 'description' => 'Full access to all modules.',

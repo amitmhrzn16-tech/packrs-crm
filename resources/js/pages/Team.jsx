@@ -5,10 +5,19 @@ import { UserPlus, X, Mail, Phone, Shield, Pencil, Trash2 } from 'lucide-react';
 import { authApi, usersApi } from '../lib/api';
 
 const ROLE_TONES = {
-  admin:   'bg-red-50 text-red-700 ring-red-100',
-  manager: 'bg-indigo-50 text-indigo-700 ring-indigo-100',
-  agent:   'bg-emerald-50 text-emerald-700 ring-emerald-100',
-  rider:   'bg-amber-50 text-amber-700 ring-amber-100',
+  super_admin: 'bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-100',
+  admin:       'bg-red-50 text-red-700 ring-red-100',
+  manager:     'bg-indigo-50 text-indigo-700 ring-indigo-100',
+  agent:       'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  rider:       'bg-amber-50 text-amber-700 ring-amber-100',
+};
+
+const ROLE_LABEL = {
+  super_admin: 'super admin',
+  admin:       'admin',
+  manager:     'manager',
+  agent:       'agent',
+  rider:       'rider',
 };
 
 export default function Team() {
@@ -82,7 +91,7 @@ export default function Team() {
                     </button>
                   )}
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ring-1 ${ROLE_TONES[u.role] ?? ROLE_TONES.agent}`}>
-                    {u.role}
+                    {ROLE_LABEL[u.role] ?? u.role}
                   </span>
                 </div>
               </div>
@@ -205,6 +214,7 @@ function MemberModal({ open, user, onClose }) {
               <div>
                 <label className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">Role</label>
                 <select value={form.role} onChange={set('role')} className={inputCls}>
+                  <option value="super_admin">Super Admin</option>
                   <option value="admin">Admin</option>
                   <option value="manager">Manager</option>
                   <option value="agent">Agent</option>
