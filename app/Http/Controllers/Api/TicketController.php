@@ -240,7 +240,9 @@ class TicketController extends Controller
 
         $data = $request->validate([
             'reason' => ['required', 'string', 'min:5'],
-            'status' => ['nullable', 'in:created,picked_up,in_transit,out_for_delivery,delayed,delivered,cancelled'],
+            // Allow any key currently in the ticket_statuses table, except "resolved"
+            // (the ticket is leaving that state).
+            'status' => ['nullable', \Illuminate\Validation\Rule::exists('ticket_statuses', 'key')->where(fn ($q) => $q->where('key', '!=', 'resolved'))],
         ]);
 
         $nextStatus = $data['status'] ?? 'in_transit';
