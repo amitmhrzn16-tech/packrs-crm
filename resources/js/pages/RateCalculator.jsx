@@ -496,6 +496,14 @@ function BulkUpload() {
               <FileDown size={13} /> {downloadTemplate.isPending ? 'Preparing…' : 'Download template (.xlsx)'}
             </button>
 
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+              <p className="font-semibold text-slate-700">Column reference</p>
+              <p className="mt-0.5 font-mono text-[10px] leading-snug">
+                A <span className="text-slate-400">to_location</span> · B <span className="text-slate-400">service_type</span> · C <span className="text-slate-400">base_rate</span> · D <span className="text-slate-400">base_kg_limit</span> · E <span className="text-slate-400">additional_kg_mode</span> · F <span className="text-slate-400">additional_kg_rate</span> · G <span className="text-slate-400">areas_covered</span> · <span className="text-indigo-700 font-semibold">H contact_number</span> · I <span className="text-slate-400">from_location</span> · J <span className="text-slate-400">active</span>
+              </p>
+              <p className="mt-1">Column <strong className="text-indigo-700">H = branch contact number</strong> (optional, e.g. <code>9801234567</code>).</p>
+            </div>
+
             <Field label="Spreadsheet file">
               <input
                 type="file"
