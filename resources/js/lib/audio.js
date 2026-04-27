@@ -1,27 +1,62 @@
 // Lazy-init shared AudioContext. Browsers require a prior user gesture before
-// audio can play; we silently fail if the context is suspended and the page
-// hasn't been interacted with yet — the next event will succeed.
+// audio can play; we wire up a one-shot listener on the first pointerdown /
+// keydown that creates and resumes the context, so by the time a real beep
+// is needed the context is already running.
 let ctx;
+let armed = false;
 
-function getCtx() {
+function ensureCtx() {
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
-  }
-  if (ctx.state === 'suspended') {
-    ctx.resume().catch(() => {});
+    try {
+      ctx = new AC();
+    } catch {
+      return null;
+    }
   }
   return ctx;
 }
 
+function arm() {
+  const c = ensureCtx();
+  if (c && c.state === 'suspended') {
+    c.resume().catch(() => {});
+  }
+  armed = true;
+}
+
+if (typeof window !== 'undefined') {
+  const onFirstGesture = () => {
+    arm();
+    window.removeEventListener('pointerdown', onFirstGesture, true);
+    window.removeEventListener('keydown',     onFirstGesture, true);
+    window.removeEventListener('touchstart',  onFirstGesture, true);
+  };
+  window.addEventListener('pointerdown', onFirstGesture, true);
+  window.addEventListener('keydown',     onFirstGesture, true);
+  window.addEventListener('touchstart',  onFirstGesture, true);
+}
+
+function getCtx() {
+  const c = ensureCtx();
+  if (!c) return null;
+  if (c.state === 'suspended') {
+    // Best-effort resume — succeeds inside event handlers but may throw if
+    // we got here from a polling timer with no recent user interaction.
+    c.resume().catch(() => {});
+  }
+  return c;
+}
+
 /**
  * Two-tone "ping" used when a new ticket is created.
- * Total length ~340ms.
+ * Total length ~340ms. Pass `{ force: true }` to bypass the mute flag for
+ * a test play.
  */
-export function playNewTicketBeep() {
+export function playNewTicketBeep({ force = false } = {}) {
   if (typeof window === 'undefined') return;
-  if (localStorage.getItem('packrs_mute') === '1') return;
+  if (!force && localStorage.getItem('packrs_mute') === '1') return;
 
   const c = getCtx();
   if (!c) return;
@@ -52,4 +87,32 @@ export function setMuted(muted) {
   if (typeof window === 'undefined') return;
   if (muted) localStorage.setItem('packrs_mute', '1');
   else       localStorage.removeItem('packrs_mute');
+}
+
+// Repeats playNewTicketBeep() every `intervalMs` until stopNewTicketLoop()
+// is called. Idempotent — calling startNewTicketLoop() again while one is
+// already running does nothing.
+let loopTimer = null;
+
+export function startNewTicketLoop(intervalMs = 2500) {
+  if (loopTimer) return;          // already running
+  playNewTicketBeep();             // play immediately
+  loopTimer = setInterval(() => {
+    if (isMuted()) {
+      stopNewTicketLoop();
+      return;
+    }
+    playNewTicketBeep();
+  }, intervalMs);
+}
+
+export function stopNewTicketLoop() {
+  if (loopTimer) {
+    clearInterval(loopTimer);
+    loopTimer = null;
+  }
+}
+
+export function isLoopRunning() {
+  return loopTimer !== null;
 }
