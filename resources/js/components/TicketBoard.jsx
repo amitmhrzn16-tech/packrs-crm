@@ -19,6 +19,9 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
     queryKey: ['tickets', filters, page],
     queryFn: () => ticketsApi.list({ ...filters, page }),
     placeholderData: keepPreviousData,
+    refetchInterval: 60_000,           // auto-refresh every minute
+    refetchIntervalInBackground: false, // pause polling on hidden tabs
+    refetchOnWindowFocus: true,
   });
 
   const bulkDelete = useMutation({
