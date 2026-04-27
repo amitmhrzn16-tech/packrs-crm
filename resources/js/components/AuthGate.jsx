@@ -26,8 +26,8 @@ export default function AuthGate({ children }) {
 }
 
 function LoginCard({ onAuthed }) {
-  const [email, setEmail]       = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail]       = useState('admin@packrs.co');
+  const [password, setPassword] = useState('password');
 
   const login = useMutation({
     mutationFn: () => authApi.login(email, password),
@@ -104,6 +104,10 @@ function LoginCard({ onAuthed }) {
             <LogIn size={14} />
             {login.isPending ? 'Signing in…' : 'Sign in'}
           </button>
+
+          <p className="mt-4 text-[11px] text-slate-500 text-center">
+            Demo: <code className="text-slate-700">admin@packrs.co</code> / <code className="text-slate-700">password</code>
+          </p>
         </form>
       </div>
     </div>

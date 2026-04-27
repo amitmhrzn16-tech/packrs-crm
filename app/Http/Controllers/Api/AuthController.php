@@ -40,13 +40,11 @@ class AuthController extends Controller
         return response()->json([
             'token' => $token,
             'user'  => [
-                'id'          => $user->id,
-                'name'        => $user->name,
-                'email'       => $user->email,
-                'role'        => $user->role,
-                'role_id'     => $user->role_id,
-                'phone'       => $user->phone,
-                'permissions' => $user->permissionKeys(),
+                'id'    => $user->id,
+                'name'  => $user->name,
+                'email' => $user->email,
+                'role'  => $user->role,
+                'phone' => $user->phone,
             ],
         ]);
     }

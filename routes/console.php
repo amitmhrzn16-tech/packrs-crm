@@ -10,5 +10,3 @@ Artisan::command('inspire', function () {
 
 // Run every minute when `php artisan schedule:work` is running.
 Schedule::command('tickets:check-sla')->everyMinute()->withoutOverlapping();
-Schedule::command('tickets:check-inactivity')->everyMinute()->withoutOverlapping();
-Schedule::command('tickets:auto-share-uncommented')->everyMinute()->withoutOverlapping();

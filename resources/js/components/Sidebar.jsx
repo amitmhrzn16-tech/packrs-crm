@@ -2,21 +2,17 @@ import { NavLink } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useQuery } from '@tanstack/react-query';
 import {
-  LayoutDashboard, Ticket, BarChart3, Users, Settings, Package, Building2, LogOut, ListTodo, MessageSquare, Calculator,
+  LayoutDashboard, Ticket, BarChart3, Users, Settings, Package, Building2, LogOut,
 } from 'lucide-react';
 import { authApi } from '../lib/api';
-import NotificationBell from './NotificationBell';
 
 const NAV = [
-  { to: '/',             label: 'Dashboard',   icon: LayoutDashboard,   perm: 'dashboard.view' },
-  { to: '/tickets',      label: 'Tickets',     icon: Ticket,            perm: 'tickets.view' },
-  { to: '/vendors',      label: 'Clients & Vendors', icon: Building2,   perm: 'vendors.view' },
-  { to: '/analytics',    label: 'Analytics',   icon: BarChart3,         perm: 'analytics.view' },
-  { to: '/team',         label: 'Team',        icon: Users,             perm: 'team.view' },
-  { to: '/chat',         label: 'Team chat',   icon: MessageSquare,     perm: 'dashboard.view' },
-  { to: '/todos',        label: 'To-dos',      icon: ListTodo,          perm: 'todos.manage' },
-  { to: '/rates',        label: 'Rate calculator', icon: Calculator,    perm: null },
-  { to: '/settings',     label: 'Settings',    icon: Settings,          perm: 'settings.view' },
+  { to: '/',             label: 'Dashboard',   icon: LayoutDashboard },
+  { to: '/tickets',      label: 'Tickets',     icon: Ticket },
+  { to: '/vendors',      label: 'Clients & Vendors', icon: Building2 },
+  { to: '/analytics',    label: 'Analytics',   icon: BarChart3 },
+  { to: '/team',         label: 'Team',        icon: Users },
+  { to: '/settings',     label: 'Settings',    icon: Settings },
 ];
 
 export default function Sidebar() {
@@ -41,12 +37,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 p-3 space-y-1">
-        {NAV.filter(({ perm }) => {
-          if (!perm) return true;
-          const perms = me.data?.permissions;
-          if (!perms) return true; // show everything until /me responds
-          return perms.includes(perm);
-        }).map(({ to, label, icon: Icon }) => (
+        {NAV.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
@@ -85,7 +76,6 @@ export default function Sidebar() {
             <div className="text-sm font-medium truncate">{me.data?.name ?? '—'}</div>
             <div className="text-xs text-slate-400 truncate">{me.data?.email ?? ''}</div>
           </div>
-          <NotificationBell />
           <button
             onClick={logout}
             title="Sign out"

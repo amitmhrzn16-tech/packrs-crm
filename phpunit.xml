@@ -32,8 +32,5 @@
         <env name="PULSE_ENABLED" value="false"/>
         <env name="TELESCOPE_ENABLED" value="false"/>
         <env name="NIGHTWATCH_ENABLED" value="false"/>
-        <env name="SLACK_SIGNING_SECRET" value="" force="true"/>
-        <env name="SLACK_BOT_USER_OAUTH_TOKEN" value="" force="true"/>
-        <env name="SLACK_WEBHOOK_URL" value="" force="true"/>
     </php>
 </phpunit>

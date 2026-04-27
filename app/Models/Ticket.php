@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Ticket extends Model
 {
@@ -17,17 +16,14 @@ class Ticket extends Model
         'pickup_address', 'delivery_address', 'vendor_id', 'status', 'priority',
         'subject', 'description', 'assigned_to', 'created_by',
         'root_cause', 'resolution_notes', 'assigned_at', 'resolved_at', 'sla_alerted_at',
-        'source', 'inactivity_alerted_at', 'team_shared_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'assigned_at'           => 'datetime',
-            'resolved_at'           => 'datetime',
-            'sla_alerted_at'        => 'datetime',
-            'inactivity_alerted_at' => 'datetime',
-            'team_shared_at'        => 'datetime',
+            'assigned_at'    => 'datetime',
+            'resolved_at'    => 'datetime',
+            'sla_alerted_at' => 'datetime',
         ];
     }
 
@@ -49,13 +45,6 @@ class Ticket extends Model
     public function logs(): HasMany
     {
         return $this->hasMany(TicketLog::class)->orderBy('created_at');
-    }
-
-    public function latestComment(): HasOne
-    {
-        return $this->hasOne(TicketLog::class)
-            ->where('event', 'comment')
-            ->latestOfMany();
     }
 
     public function isResolved(): bool

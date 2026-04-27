@@ -33,24 +33,14 @@ return [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
             'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
         ],
-        'webhook_url'     => env('SLACK_WEBHOOK_URL'),
-        'channel'         => env('SLACK_CHANNEL', '#support-tickets'),
-        'signing_secret'  => env('SLACK_SIGNING_SECRET'),
-        'bot_user_id'     => env('SLACK_BOT_USER_ID'),
-        'trigger_words'   => array_filter(array_map('trim', explode(',', (string) env('SLACK_BOT_TRIGGERS', 'ticket,new ticket,/ticket,help')))),
+        'webhook_url' => env('SLACK_WEBHOOK_URL'),
+        'channel'     => env('SLACK_CHANNEL', '#support-tickets'),
     ],
 
     'whatsapp' => [
         'endpoint' => env('WHATSAPP_API_ENDPOINT'),
         'token'    => env('WHATSAPP_API_TOKEN'),
         'from'     => env('WHATSAPP_FROM_NUMBER'),
-    ],
-
-    'whatchimp' => [
-        'base_url'         => env('WHATCHIMP_BASE_URL', 'https://app.whatchimp.com/api/v1'),
-        'token'            => env('WHATCHIMP_API_TOKEN'),
-        'phone_number_id'  => env('WHATCHIMP_PHONE_NUMBER_ID'),
-        'webhook_secret'   => env('WHATCHIMP_WEBHOOK_SECRET'),
     ],
 
 ];

@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -16,7 +15,7 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     protected $fillable = [
-        'name', 'email', 'password', 'role', 'role_id', 'phone', 'slack_member_id', 'is_active',
+        'name', 'email', 'password', 'role', 'phone', 'slack_member_id', 'is_active',
     ];
 
     protected $hidden = ['password', 'remember_token'];
@@ -50,16 +49,6 @@ class User extends Authenticatable
         return $this->hasMany(StaffPerformance::class);
     }
 
-    public function todos(): HasMany
-    {
-        return $this->hasMany(Todo::class);
-    }
-
-    public function customRole(): BelongsTo
-    {
-        return $this->belongsTo(Role::class, 'role_id');
-    }
-
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
@@ -68,26 +57,5 @@ class User extends Authenticatable
     public function canManageTickets(): bool
     {
         return in_array($this->role, ['admin', 'manager', 'agent'], true);
-    }
-
-    public function hasPermission(string $key): bool
-    {
-        if ($this->isAdmin()) {
-            return true;
-        }
-        $role = $this->customRole()->with('permissions')->first();
-        if (!$role) {
-            return false;
-        }
-        return $role->permissions->contains('key', $key);
-    }
-
-    public function permissionKeys(): array
-    {
-        if ($this->isAdmin()) {
-            return Permission::pluck('key')->all();
-        }
-        $role = $this->customRole()->with('permissions')->first();
-        return $role ? $role->permissions->pluck('key')->all() : [];
     }
 }

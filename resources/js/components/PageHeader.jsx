@@ -1,13 +1,11 @@
-import { Plus, Search, Building2 } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 
 export default function PageHeader({
   title, subtitle,
   query, setQuery,
   status, setStatus,
-  vendor, setVendor,
   onNew, newLabel = 'New ticket',
   showFilters = true,
-  showVendorFilter = false,
 }) {
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -40,17 +38,6 @@ export default function PageHeader({
               <option value="delivered">Delivered</option>
               <option value="resolved">Resolved</option>
             </select>
-            {showVendorFilter && (
-              <div className="relative">
-                <Building2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={vendor ?? ''}
-                  onChange={(e) => setVendor?.(e.target.value)}
-                  placeholder="Filter by vendor name…"
-                  className="pl-9 pr-3 py-2 w-56 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                />
-              </div>
-            )}
           </>
         )}
         {onNew && (

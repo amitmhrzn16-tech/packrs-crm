@@ -22,8 +22,4 @@
     @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium
            hover:bg-slate-200 transition-all;
   }
-  .input {
-    @apply w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm
-           focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500;
-  }
 }

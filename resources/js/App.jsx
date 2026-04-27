@@ -7,9 +7,6 @@ import Analytics from './pages/Analytics';
 import Vendors from './pages/Vendors';
 import Team from './pages/Team';
 import Settings from './pages/Settings';
-import Todos from './pages/Todos';
-import Chat from './pages/Chat';
-import RateCalculator from './pages/RateCalculator';
 
 export default function App() {
   return (
@@ -23,9 +20,6 @@ export default function App() {
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/vendors"   element={<Vendors />} />
             <Route path="/team"      element={<Team />} />
-            <Route path="/todos"     element={<Todos />} />
-            <Route path="/chat"      element={<Chat />} />
-            <Route path="/rates"     element={<RateCalculator />} />
             <Route path="/settings"  element={<Settings />} />
           </Routes>
         </main>

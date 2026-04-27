@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { UserPlus, X, Mail, Phone, Shield, Pencil, Trash2 } from 'lucide-react';
-import { authApi, usersApi } from '../lib/api';
+import { UserPlus, X, Mail, Phone, Shield, Pencil } from 'lucide-react';
+import { usersApi } from '../lib/api';
 
 const ROLE_TONES = {
   admin:   'bg-red-50 text-red-700 ring-red-100',
@@ -12,16 +12,8 @@ const ROLE_TONES = {
 };
 
 export default function Team() {
-  const qc = useQueryClient();
   const [modal, setModal] = useState({ open: false, user: null });
   const { data, isLoading } = useQuery({ queryKey: ['users'], queryFn: () => usersApi.list() });
-  const me = useQuery({ queryKey: ['me'], queryFn: () => authApi.me(), retry: false });
-  const canDelete = me.data?.permissions?.includes('team.delete');
-
-  const remove = useMutation({
-    mutationFn: (id) => usersApi.remove(id),
-    onSuccess:  () => qc.invalidateQueries({ queryKey: ['users'] }),
-  });
 
   const users = data?.data ?? [];
 
@@ -66,21 +58,6 @@ export default function Team() {
                   >
                     <Pencil size={14} />
                   </button>
-                  {canDelete && me.data?.id !== u.id && (
-                    <button
-                      onClick={() => {
-                        if (remove.isPending) return;
-                        if (confirm(`Permanently delete ${u.name}? This cannot be undone.`)) {
-                          remove.mutate(u.id);
-                        }
-                      }}
-                      disabled={remove.isPending}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-30"
-                      title="Delete"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
                   <span className={`px-2 py-0.5 rounded-md text-[10px] font-semibold uppercase tracking-wider ring-1 ${ROLE_TONES[u.role] ?? ROLE_TONES.agent}`}>
                     {u.role}
                   </span>
