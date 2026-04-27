@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { Plus, Search, Building2, Flag } from 'lucide-react';
+import { statusesApi } from '../lib/api';
 
 export default function PageHeader({
   title, subtitle,
@@ -11,6 +13,14 @@ export default function PageHeader({
   showVendorFilter = false,
   showPriorityFilter = false,
 }) {
+  const statusesQ = useQuery({
+    queryKey: ['ticket-statuses'],
+    queryFn:  () => statusesApi.list(),
+    enabled:  showFilters,
+    staleTime: 60_000,
+  });
+  const liveStatuses = statusesQ.data?.data ?? [];
+
   return (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
@@ -36,11 +46,19 @@ export default function PageHeader({
               className="py-2 pl-3 pr-8 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             >
               <option value="">All statuses</option>
-              <option value="created">Created</option>
-              <option value="in_transit">In transit</option>
-              <option value="delayed">Delayed</option>
-              <option value="delivered">Delivered</option>
-              <option value="resolved">Resolved</option>
+              {liveStatuses.length > 0
+                ? liveStatuses.map((s) => (
+                    <option key={s.id} value={s.key}>{s.label}</option>
+                  ))
+                : (
+                  <>
+                    <option value="created">Created</option>
+                    <option value="in_transit">In transit</option>
+                    <option value="delayed">Delayed</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="resolved">Resolved</option>
+                  </>
+                )}
             </select>
             {showPriorityFilter && (
               <div className="relative">

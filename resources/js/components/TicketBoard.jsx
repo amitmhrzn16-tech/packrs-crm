@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Clock, MessageSquare, Trash2, User as UserIcon, X } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, Inbox, MessageSquare, Plus, Trash2, User as UserIcon, X } from 'lucide-react';
 import { authApi, ticketsApi } from '../lib/api';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
-export default function TicketBoard({ onSelect, filters = {}, embedded = false }) {
+export default function TicketBoard({ onSelect, filters = {}, embedded = false, onNewTicket }) {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -124,7 +124,26 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false }
 
       <ul className="divide-y divide-slate-100">
         {tickets.length === 0 && (
-          <li className="px-6 py-12 text-center text-sm text-slate-500">No tickets match the current filters.</li>
+          <li className="px-6 py-14 text-center">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-emerald-500 grid place-items-center">
+              <Inbox size={22} />
+            </div>
+            <p className="mt-3 text-sm font-medium text-slate-700">No tickets here yet</p>
+            <p className="mt-1 text-xs text-slate-500">
+              {hasActiveFilter(filters)
+                ? 'Try clearing a filter or switching tabs.'
+                : 'When a ticket is created or shared, it lands here.'}
+            </p>
+            {onNewTicket && !hasActiveFilter(filters) && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onNewTicket(); }}
+                className="mt-4 btn-primary text-xs py-1.5 px-3"
+              >
+                <Plus size={13} /> Create your first ticket
+              </button>
+            )}
+          </li>
         )}
 
         {tickets.map((t, i) => (
@@ -136,14 +155,15 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false }
             onClick={() => onSelect?.(t)}
             className={`px-5 py-3 cursor-pointer group hover:bg-slate-50 transition-colors ${selectedIds.has(t.id) ? 'bg-emerald-50/50' : ''}`}
           >
-            <div className="flex items-center gap-3">
+            {/* items-start so multi-line rows don't drift the right column up/down. */}
+            <div className="flex items-start gap-3">
               {canBulkDelete && (
                 <input
                   type="checkbox"
                   checked={selectedIds.has(t.id)}
                   onChange={() => toggleOne(t.id)}
                   onClick={(e) => e.stopPropagation()}
-                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
                   aria-label={`Select ticket ${t.tracking_code}`}
                 />
               )}
@@ -190,17 +210,48 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false }
                 )}
               </div>
 
-              <div className="hidden sm:flex items-center gap-3 shrink-0 text-xs">
-                {t.assignee?.name ? (
-                  <span className="inline-flex items-center gap-1.5 text-slate-600 max-w-[140px] truncate">
-                    <span className="h-5 w-5 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 shrink-0" />
-                    <span className="truncate">{t.assignee.name}</span>
-                  </span>
-                ) : (
-                  <span className="italic text-slate-400">Unassigned</span>
-                )}
-                <StatusBadge status={t.status} />
-                <ArrowUpRight size={14} className="text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+              {/* Right column: aligned to the top of the row so it lines up with the
+                  subject line regardless of whether the row has a comment line.
+                  Uses a grid with fixed-width buckets so assignee / status / actions
+                  line up vertically across rows like a table. */}
+              <div className="hidden sm:grid grid-cols-[160px_120px_auto] items-center gap-3 shrink-0 text-xs pt-0.5">
+                <div className="min-w-0 flex items-center gap-1.5">
+                  {t.assignee?.name ? (
+                    <>
+                      <span className="h-5 w-5 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 shrink-0" />
+                      <span className="text-slate-600 truncate">{t.assignee.name}</span>
+                    </>
+                  ) : (
+                    <span className="italic text-slate-400">Unassigned</span>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex justify-start">
+                  <StatusBadge status={t.status} />
+                </div>
+
+                {/* Hover quick-actions — fixed width so the layout doesn't jiggle on hover */}
+                <div className="flex items-center gap-0.5 w-[80px] justify-end">
+                  <button
+                    type="button"
+                    onClick={(e) => { e.stopPropagation(); onSelect?.(t); }}
+                    title="Open ticket"
+                    className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                  >
+                    <Eye size={14} />
+                  </button>
+                  {t.status !== 'resolved' && (
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); onSelect?.(t); }}
+                      title="Resolve ticket"
+                      className="p-1.5 rounded-lg text-emerald-600 hover:text-white hover:bg-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <CheckCircle2 size={14} />
+                    </button>
+                  )}
+                  <ArrowUpRight size={14} className="text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </div>
               </div>
             </div>
           </motion.li>
@@ -242,6 +293,11 @@ function BoardSkeleton() {
       ))}
     </div>
   );
+}
+
+function hasActiveFilter(filters) {
+  // `view` is a default tab control, not a "filter" the user set.
+  return Object.entries(filters).some(([k, v]) => k !== 'view' && v !== '' && v != null);
 }
 
 function formatRelative(iso) {

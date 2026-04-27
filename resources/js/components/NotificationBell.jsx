@@ -59,7 +59,7 @@ export default function NotificationBell() {
   const click = (n) => {
     if (!n.read_at) readOne.mutate(n.id);
     setOpen(false);
-    if (n.url) navigate(n.url);
+    if (n.url) navigate(normalizeNotificationUrl(n.url));
   };
 
   return (
@@ -139,6 +139,15 @@ export default function NotificationBell() {
       </AnimatePresence>
     </div>
   );
+}
+
+// Older notifications point at `/tickets?focus={id}` from before tickets had
+// their own page. Rewrite those to `/tickets/{id}` on click so they actually open.
+function normalizeNotificationUrl(url) {
+  if (!url) return url;
+  const m = url.match(/^\/tickets\?(?:[^#]*&)?focus=(\d+)/);
+  if (m) return `/tickets/${m[1]}`;
+  return url;
 }
 
 function relativeTime(iso) {

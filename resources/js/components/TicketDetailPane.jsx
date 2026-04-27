@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, CheckCircle2, ChevronDown, FileDown, MessageSquare, ListChecks, Share2, Check, Send, RotateCcw, X, Trash2 } from 'lucide-react';
-import { authApi, chatApi, ticketsApi, PRINT_URL } from '../lib/api';
+import { authApi, chatApi, statusesApi, ticketsApi, PRINT_URL } from '../lib/api';
 import LogTimeline from './LogTimeline';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
@@ -60,78 +60,61 @@ export default function TicketDetailPane({ selected, onResolve, onDeleted, fullP
             </div>
           </div>
 
-          {/* Tab bar */}
-          <div className="flex items-center gap-1 px-3 border-b border-slate-100">
-            {TABS.map((t) => {
-              const Icon = t.icon;
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
-                    active ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
-                  }`}
-                >
-                  <Icon size={13} />
-                  {t.label}
-                  {active && (
-                    <motion.span
-                      layoutId="ticket-tab-underline"
-                      className="absolute left-2 right-2 -bottom-px h-0.5 bg-emerald-600 rounded-full"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="p-5 space-y-5">
-            {tab === 'conversation' && (
-              <>
-                <dl className="grid grid-cols-2 gap-3 text-xs">
-                  {ticket.vendor && (
-                    <MetaItem span label={ticket.vendor.type === 'client' ? 'Client' : 'Vendor'}
-                      value={`${ticket.vendor.name}${ticket.vendor.full_name && ticket.vendor.full_name !== ticket.vendor.name ? ` — ${ticket.vendor.full_name}` : ''}`} />
-                  )}
-                  <MetaItem label="Customer" value={ticket.customer?.name} />
-                  <MetaItem label="Phone"    value={ticket.customer?.phone} />
-                  <MetaItem label="Delivery" value={ticket.delivery_address} span />
-                  <MetaItem label="Assignee" value={ticket.assignee?.name ?? '—'} />
-                  <MetaItem label="Created"  value={new Date(ticket.created_at).toLocaleString()} />
-                  {ticket.root_cause && <MetaItem label="Root cause" value={formatCause(ticket.root_cause)} span />}
-                </dl>
-
-                {ticket.description && (
-                  <div>
-                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Description</h4>
-                    <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
-                  </div>
-                )}
-
-                {ticket.resolution_notes && (
-                  <div>
-                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Resolution notes</h4>
-                    <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.resolution_notes}</p>
-                  </div>
-                )}
-
-                <CommentComposer ticketId={ticket.id} />
-                <TicketActions ticket={ticket} onDeleted={onDeleted} />
-              </>
-            )}
-
-            {tab === 'activity' && <LogTimeline logs={ticket.logs ?? []} />}
-
-            {tab === 'notes' && (
-              <div className="text-sm text-slate-500 italic">
-                {ticket.resolution_notes
-                  ? <p className="not-italic text-slate-700 whitespace-pre-wrap">{ticket.resolution_notes}</p>
-                  : 'No private notes yet. Notes captured during resolution will appear here.'}
+          {fullPage ? (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-0 lg:divide-x lg:divide-slate-100">
+              {/* Conversation column */}
+              <div className="lg:col-span-2 p-5 space-y-5">
+                <ConversationContent ticket={ticket} onDeleted={onDeleted} />
               </div>
-            )}
-          </div>
+
+              {/* Activity column */}
+              <div className="p-5 space-y-3 bg-slate-50/40">
+                <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Activity</h4>
+                <LogTimeline logs={ticket.logs ?? []} />
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* Side-pane variant keeps tabs because of width constraints. */}
+              <div className="flex items-center gap-1 px-3 border-b border-slate-100">
+                {TABS.map((t) => {
+                  const Icon = t.icon;
+                  const active = tab === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setTab(t.id)}
+                      className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
+                        active ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
+                      }`}
+                    >
+                      <Icon size={13} />
+                      {t.label}
+                      {active && (
+                        <motion.span
+                          layoutId="ticket-tab-underline"
+                          className="absolute left-2 right-2 -bottom-px h-0.5 bg-emerald-600 rounded-full"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="p-5 space-y-5">
+                {tab === 'conversation' && <ConversationContent ticket={ticket} onDeleted={onDeleted} />}
+                {tab === 'activity'     && <LogTimeline logs={ticket.logs ?? []} />}
+                {tab === 'notes'        && (
+                  <div className="text-sm text-slate-500 italic">
+                    {ticket.resolution_notes
+                      ? <p className="not-italic text-slate-700 whitespace-pre-wrap">{ticket.resolution_notes}</p>
+                      : 'No private notes yet. Notes captured during resolution will appear here.'}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </motion.aside>
       ) : (
         <motion.aside
@@ -152,7 +135,45 @@ export default function TicketDetailPane({ selected, onResolve, onDeleted, fullP
   );
 }
 
-const STATUS_OPTIONS = [
+function ConversationContent({ ticket, onDeleted }) {
+  return (
+    <>
+      <dl className="grid grid-cols-2 gap-3 text-xs">
+        {ticket.vendor && (
+          <MetaItem span label={ticket.vendor.type === 'client' ? 'Client' : 'Vendor'}
+            value={`${ticket.vendor.name}${ticket.vendor.full_name && ticket.vendor.full_name !== ticket.vendor.name ? ` — ${ticket.vendor.full_name}` : ''}`} />
+        )}
+        <MetaItem label="Customer" value={ticket.customer?.name} />
+        <MetaItem label="Phone"    value={ticket.customer?.phone} />
+        <MetaItem label="Delivery" value={ticket.delivery_address} span />
+        <MetaItem label="Assignee" value={ticket.assignee?.name ?? '—'} />
+        <MetaItem label="Created"  value={new Date(ticket.created_at).toLocaleString()} />
+        {ticket.root_cause && <MetaItem label="Root cause" value={formatCause(ticket.root_cause)} span />}
+      </dl>
+
+      {ticket.description && (
+        <div>
+          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Description</h4>
+          <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
+        </div>
+      )}
+
+      {ticket.resolution_notes && (
+        <div>
+          <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Resolution notes</h4>
+          <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.resolution_notes}</p>
+        </div>
+      )}
+
+      <CommentComposer ticketId={ticket.id} />
+      <TicketActions ticket={ticket} onDeleted={onDeleted} />
+    </>
+  );
+}
+
+// Fallback options used until the live ticket-statuses query loads. Excludes
+// `resolved` because that transition goes through the dedicated resolution flow.
+const STATUS_OPTIONS_FALLBACK = [
   { value: 'created',          label: 'Created' },
   { value: 'picked_up',        label: 'Picked Up' },
   { value: 'in_transit',       label: 'In Transit' },
@@ -162,9 +183,22 @@ const STATUS_OPTIONS = [
   { value: 'cancelled',        label: 'Cancelled' },
 ];
 
+function useStatusOptions() {
+  const { data } = useQuery({
+    queryKey: ['ticket-statuses'],
+    queryFn:  () => statusesApi.list(),
+    staleTime: 60_000,
+  });
+  const live = (data?.data ?? [])
+    .filter((s) => s.key !== 'resolved')
+    .map((s) => ({ value: s.key, label: s.label }));
+  return live.length ? live : STATUS_OPTIONS_FALLBACK;
+}
+
 function StatusChanger({ ticket }) {
   const qc = useQueryClient();
   const [error, setError] = useState(null);
+  const STATUS_OPTIONS = useStatusOptions();
 
   const mutation = useMutation({
     mutationFn: (status) => ticketsApi.update(ticket.id, { status }),
@@ -210,6 +244,7 @@ function ReopenControl({ ticket }) {
   const [reason, setReason] = useState('');
   const [nextStatus, setNextStatus] = useState('in_transit');
   const [error, setError] = useState(null);
+  const STATUS_OPTIONS = useStatusOptions();
 
   const mutation = useMutation({
     mutationFn: () => ticketsApi.reopen(ticket.id, { reason: reason.trim(), status: nextStatus }),

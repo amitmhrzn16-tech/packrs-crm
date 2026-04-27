@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Send, Hash, MessageSquare, Ticket as TicketIcon, AtSign } from 'lucide-react';
 import { chatApi, usersApi } from '../lib/api';
@@ -158,15 +158,18 @@ function MessageList({ messages, isLoading }) {
 
 function TicketCard({ ticket }) {
   return (
-    <div className="mt-2 inline-flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 max-w-full">
+    <Link
+      to={`/tickets/${ticket.id}`}
+      className="mt-2 inline-flex items-center gap-2 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-xl px-3 py-2 max-w-full transition-colors group"
+    >
       <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-600 grid place-items-center shrink-0">
         <TicketIcon size={13} />
       </div>
       <div className="min-w-0">
         <div className="font-mono text-[10px] text-slate-500">{ticket.tracking_code}</div>
-        <div className="text-xs font-medium text-slate-900 truncate">{ticket.subject}</div>
+        <div className="text-xs font-medium text-slate-900 truncate group-hover:text-emerald-700">{ticket.subject}</div>
       </div>
-    </div>
+    </Link>
   );
 }
 
