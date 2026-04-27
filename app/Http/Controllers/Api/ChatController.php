@@ -19,9 +19,9 @@ class ChatController extends Controller
     {
         $user = $request->user();
 
-        // Ensure every active user is a member of the general channel.
-        $general = ChatChannel::where('type', 'general')->first();
-        if ($general && !$general->members()->where('user_id', $user->id)->exists()) {
+        // Ensure a general channel always exists and the active user is a member.
+        $general = $this->ensureGeneralChannel();
+        if (!$general->members()->where('user_id', $user->id)->exists()) {
             $general->members()->attach($user->id);
         }
 
@@ -141,7 +141,7 @@ class ChatController extends Controller
         $channelId = $data['channel_id'] ?? null;
         $channel = $channelId
             ? ChatChannel::findOrFail($channelId)
-            : ChatChannel::where('type', 'general')->firstOrFail();
+            : $this->ensureGeneralChannel();
 
         $this->assertMembership($user, $channel);
 
@@ -159,6 +159,14 @@ class ChatController extends Controller
         return response()->json([
             'data' => $message->load(['user:id,name,email,role', 'ticket:id,tracking_code,subject,status']),
         ], 201);
+    }
+
+    private function ensureGeneralChannel(): ChatChannel
+    {
+        return ChatChannel::firstOrCreate(
+            ['type' => 'general'],
+            ['name' => 'General', 'slug' => 'general'],
+        );
     }
 
     private function assertMembership(User $user, ChatChannel $channel): void
