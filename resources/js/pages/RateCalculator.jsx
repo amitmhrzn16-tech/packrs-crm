@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calculator, MapPin, Plus, Trash2, Pencil, Check, X, Save, Upload, FileDown, AlertCircle, Phone } from 'lucide-react';
+import { Calculator, MapPin, Plus, Trash2, Pencil, Check, X, Save, Upload, FileDown, AlertCircle, Phone, ChevronDown } from 'lucide-react';
 import { ratesApi } from '../lib/api';
 import PageHeader from '../components/PageHeader';
 
@@ -54,11 +54,19 @@ function CalculatorCard() {
     [rates, serviceType],
   );
 
+  // Auto-fill the destination only when the service type changes or rates first
+  // load. Never override what the user is typing — the prior version reset
+  // toLocation on every keystroke that didn't exactly match a configured rate,
+  // which made the combobox feel un-typeable.
+  const prevServiceRef = useRef(null);
   useEffect(() => {
-    if (matching.length && !matching.some((r) => r.to_location === toLocation)) {
-      setToLocation(matching[0].to_location);
+    const serviceChanged = prevServiceRef.current !== serviceType;
+    prevServiceRef.current = serviceType;
+    if (serviceChanged || !toLocation) {
+      setToLocation(matching[0]?.to_location ?? '');
     }
-  }, [serviceType, matching, toLocation]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serviceType, matching]);
 
   const selectedRate = matching.find((r) => r.to_location === toLocation);
 
@@ -100,22 +108,11 @@ function CalculatorCard() {
       </Field>
 
       <Field label="To">
-        <input
-          type="text"
+        <ToLocationCombobox
+          rates={matching}
           value={toLocation}
-          onChange={(e) => setToLocation(e.target.value)}
-          list="rate-to-options"
-          placeholder={matching.length ? 'Type or pick a destination…' : 'No locations configured for this service'}
-          autoComplete="off"
-          className="input"
+          onChange={setToLocation}
         />
-        <datalist id="rate-to-options">
-          {matching.map((r) => (
-            <option key={r.id} value={r.to_location}>
-              {r.areas_covered?.length ? `Areas: ${r.areas_covered.slice(0, 3).join(', ')}${r.areas_covered.length > 3 ? '…' : ''}` : ''}
-            </option>
-          ))}
-        </datalist>
         {toLocation && !selectedRate && matching.length > 0 && (
           <p className="mt-1 text-[11px] text-amber-600">No exact match — pick from the dropdown to calculate.</p>
         )}
@@ -191,6 +188,121 @@ function Field({ label, children }) {
       <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
       <div className="mt-1">{children}</div>
     </label>
+  );
+}
+
+function ToLocationCombobox({ rates, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [highlight, setHighlight] = useState(0);
+  const wrapRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const query = value ?? '';
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return rates;
+    return rates.filter((r) => {
+      const inName = r.to_location.toLowerCase().includes(q);
+      const inAreas = (r.areas_covered ?? []).some((a) => a.toLowerCase().includes(q));
+      return inName || inAreas;
+    });
+  }, [rates, query]);
+
+  // Close on outside click.
+  useEffect(() => {
+    if (!open) return;
+    const onDocMouseDown = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDocMouseDown);
+    return () => document.removeEventListener('mousedown', onDocMouseDown);
+  }, [open]);
+
+  useEffect(() => { setHighlight(0); }, [query, open]);
+
+  const select = (rate) => {
+    onChange(rate.to_location);
+    setOpen(false);
+    inputRef.current?.blur();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      setHighlight((h) => Math.min(h + 1, Math.max(0, filtered.length - 1)));
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlight((h) => Math.max(0, h - 1));
+    } else if (e.key === 'Enter') {
+      if (open && filtered[highlight]) {
+        e.preventDefault();
+        select(filtered[highlight]);
+      }
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  };
+
+  const empty = rates.length === 0;
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <input
+        ref={inputRef}
+        type="text"
+        value={query}
+        onChange={(e) => { onChange(e.target.value); if (!open) setOpen(true); }}
+        onFocus={() => !empty && setOpen(true)}
+        onClick={() => !empty && setOpen(true)}
+        onKeyDown={onKeyDown}
+        placeholder={empty ? 'No locations configured for this service' : 'Type or click to pick a destination…'}
+        autoComplete="off"
+        disabled={empty}
+        className="input pr-9"
+      />
+      <button
+        type="button"
+        onClick={() => !empty && setOpen((o) => !o)}
+        tabIndex={-1}
+        className="absolute inset-y-0 right-0 flex items-center px-2 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+        disabled={empty}
+        aria-label="Toggle destinations"
+      >
+        <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && filtered.length > 0 && (
+        <ul
+          role="listbox"
+          className="absolute z-20 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
+        >
+          {filtered.map((r, i) => (
+            <li
+              key={r.id}
+              role="option"
+              aria-selected={i === highlight}
+              onMouseDown={(e) => { e.preventDefault(); select(r); }}
+              onMouseEnter={() => setHighlight(i)}
+              className={`px-3 py-2 cursor-pointer ${i === highlight ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
+            >
+              <div className="text-sm font-medium text-slate-900">{r.to_location}</div>
+              {r.areas_covered?.length > 0 && (
+                <div className="text-[11px] text-slate-500 truncate">
+                  Areas: {r.areas_covered.slice(0, 4).join(', ')}{r.areas_covered.length > 4 ? '…' : ''}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {open && filtered.length === 0 && !empty && (
+        <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg px-3 py-2 text-xs text-slate-500">
+          No matches for &ldquo;{query}&rdquo;.
+        </div>
+      )}
+    </div>
   );
 }
 
