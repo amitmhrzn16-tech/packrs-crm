@@ -16,7 +16,7 @@ const ROOT_CAUSES = [
   { value: 'other',                label: 'Other' },
 ];
 
-export default function ResolutionModal({ ticket, open, onClose }) {
+export default function ResolutionModal({ ticket, open, onClose, onResolved }) {
   const [rootCause, setRootCause] = useState('');
   const [notes, setNotes] = useState('');
   const qc = useQueryClient();
@@ -27,6 +27,7 @@ export default function ResolutionModal({ ticket, open, onClose }) {
       qc.invalidateQueries({ queryKey: ['tickets'] });
       qc.invalidateQueries({ queryKey: ['analytics'] });
       onClose?.();
+      onResolved?.(ticket);
     },
   });
 
@@ -65,7 +66,7 @@ export default function ResolutionModal({ ticket, open, onClose }) {
             <select
               value={rootCause}
               onChange={(e) => setRootCause(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
             >
               <option value="">Select the primary cause…</option>
               {ROOT_CAUSES.map((c) => (
@@ -79,7 +80,7 @@ export default function ResolutionModal({ ticket, open, onClose }) {
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
               placeholder="What was done to close this out? Include any follow-up actions."
-              className="w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+              className="w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
             />
 
             <div className="mt-5 flex items-center justify-end gap-2">

@@ -30,7 +30,12 @@ class TicketController extends Controller
             ->with(['assignee', 'creator', 'vendor', 'latestComment.actor'])
             ->withCount(['logs as comments_count' => fn ($q) => $q->where('event', 'comment')]);
 
-        if ($status = $request->query('status')) {
+        $view = $request->query('view'); // active | resolved | null
+        if ($view === 'active') {
+            $query->whereNotIn('status', ['resolved', 'cancelled']);
+        } elseif ($view === 'resolved') {
+            $query->where('status', 'resolved');
+        } elseif ($status = $request->query('status')) {
             $query->where('status', $status);
         }
         if ($priority = $request->query('priority')) {

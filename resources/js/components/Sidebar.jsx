@@ -31,7 +31,7 @@ export default function Sidebar() {
   return (
     <aside className="w-64 shrink-0 h-screen sticky top-0 bg-slate-900 text-slate-100 flex flex-col border-r border-slate-800">
       <div className="px-6 py-6 flex items-center gap-3 border-b border-slate-800">
-        <div className="h-9 w-9 rounded-xl bg-indigo-500 grid place-items-center shadow-lg shadow-indigo-500/20">
+        <div className="h-9 w-9 rounded-xl bg-emerald-500 grid place-items-center shadow-lg shadow-emerald-500/20">
           <Package size={18} />
         </div>
         <div>
@@ -55,7 +55,7 @@ export default function Sidebar() {
               [
                 'relative flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
                 isActive
-                  ? 'bg-indigo-500/10 text-white'
+                  ? 'bg-emerald-500/10 text-white'
                   : 'text-slate-400 hover:text-slate-100 hover:bg-slate-800/60',
               ].join(' ')
             }
@@ -65,7 +65,7 @@ export default function Sidebar() {
                 {isActive && (
                   <motion.span
                     layoutId="sidebar-active"
-                    className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-indigo-400"
+                    className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-emerald-400"
                   />
                 )}
                 <Icon size={18} />
@@ -78,7 +78,7 @@ export default function Sidebar() {
 
       <div className="p-4 border-t border-slate-800">
         <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-700 grid place-items-center text-xs font-semibold">
+          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-700 grid place-items-center text-xs font-semibold">
             {me.data?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('') ?? '··'}
           </div>
           <div className="min-w-0 flex-1">

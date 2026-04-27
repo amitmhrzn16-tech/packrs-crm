@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, ChevronLeft, ChevronRight, Clock, MapPin, MessageSquare, Trash2, User as UserIcon, X } from 'lucide-react';
+import { ArrowUpRight, ChevronLeft, ChevronRight, Clock, MessageSquare, Trash2, User as UserIcon, X } from 'lucide-react';
 import { authApi, ticketsApi } from '../lib/api';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
-export default function TicketBoard({ onSelect, filters = {} }) {
+export default function TicketBoard({ onSelect, filters = {}, embedded = false }) {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
@@ -70,7 +70,7 @@ export default function TicketBoard({ onSelect, filters = {} }) {
   };
 
   return (
-    <div className="card overflow-hidden">
+    <div className={embedded ? '' : 'card overflow-hidden'}>
       <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
         <div className="min-w-0">
           <h2 className="text-base font-semibold text-slate-900">Ticket Board</h2>
@@ -107,7 +107,7 @@ export default function TicketBoard({ onSelect, filters = {} }) {
             type="checkbox"
             checked={allOnPageSelected}
             onChange={togglePage}
-            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
             aria-label="Select all on page"
           />
           <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
@@ -130,85 +130,77 @@ export default function TicketBoard({ onSelect, filters = {} }) {
         {tickets.map((t, i) => (
           <motion.li
             key={t.id}
-            initial={{ opacity: 0, y: 8 }}
+            initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.22, delay: i * 0.02 }}
+            transition={{ duration: 0.18, delay: i * 0.015 }}
             onClick={() => onSelect?.(t)}
-            className={`px-6 py-4 cursor-pointer group hover:shadow-lg hover:bg-slate-50/60 transition-all ${selectedIds.has(t.id) ? 'bg-indigo-50/40' : ''}`}
+            className={`px-5 py-3 cursor-pointer group hover:bg-slate-50 transition-colors ${selectedIds.has(t.id) ? 'bg-emerald-50/50' : ''}`}
           >
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3">
               {canBulkDelete && (
                 <input
                   type="checkbox"
                   checked={selectedIds.has(t.id)}
                   onChange={() => toggleOne(t.id)}
                   onClick={(e) => e.stopPropagation()}
-                  className="mt-1 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 shrink-0"
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
                   aria-label={`Select ticket ${t.tracking_code}`}
                 />
               )}
+
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="font-mono text-xs text-slate-500">{t.tracking_code}</span>
+                <div className="flex items-center gap-2 min-w-0">
                   <PriorityBadge priority={t.priority} />
+                  <h3 className="font-medium text-slate-900 truncate group-hover:text-emerald-700 transition-colors">
+                    {t.subject}
+                  </h3>
+                  <span className="font-mono text-[11px] text-slate-400 shrink-0">{t.tracking_code}</span>
                 </div>
-                <h3 className="font-semibold text-slate-900 truncate group-hover:text-indigo-700 transition-colors">
-                  {t.subject}
-                </h3>
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                   {t.vendor ? (
-                    <span className="inline-flex items-center gap-1">
-                      <span className={`h-1.5 w-1.5 rounded-full ${t.vendor.type === 'client' ? 'bg-emerald-500' : 'bg-indigo-500'}`} />
-                      <span className="font-medium text-slate-700">{t.vendor.name}</span>
-                      <span className="text-slate-400">·</span>
-                      <span>{t.customer?.name}</span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className={`h-1.5 w-1.5 rounded-full ${t.vendor.type === 'client' ? 'bg-emerald-500' : 'bg-violet-500'}`} />
+                      <span className="font-semibold text-slate-700">{t.vendor.name}</span>
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1"><UserIcon size={12} /> {t.customer?.name}</span>
+                    <span className="inline-flex items-center gap-1.5 text-slate-600">
+                      <UserIcon size={11} /> <span className="font-medium">{t.customer?.name}</span>
+                    </span>
                   )}
-                  <span className="inline-flex items-center gap-1 truncate max-w-xs"><MapPin size={12} /> {t.delivery_address}</span>
-                  <span className="inline-flex items-center gap-1"><Clock size={12} /> {formatRelative(t.created_at)}</span>
+                  <span className="inline-flex items-center gap-1 text-slate-500" title={t.created_at ? new Date(t.created_at).toLocaleString() : ''}>
+                    <Clock size={11} />
+                    <span className="font-medium text-slate-600">{formatDate(t.created_at)}</span>
+                    <span className="text-slate-400">· {formatRelative(t.created_at)}</span>
+                  </span>
                   {t.comments_count > 0 && (
-                    <span className="inline-flex items-center gap-1 text-slate-600">
-                      <MessageSquare size={12} /> {t.comments_count}
+                    <span className="inline-flex items-center gap-1 text-slate-500">
+                      <MessageSquare size={11} /> {t.comments_count}
                     </span>
                   )}
                 </div>
-                {t.latest_comment && (
-                  <div className="mt-2 rounded-lg border border-slate-100 bg-slate-50 px-3 py-2">
-                    <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                      Latest comment
-                      {t.latest_comment.actor_name && (
-                        <span className="ml-1 normal-case tracking-normal text-slate-500 font-medium">
-                          · {t.latest_comment.actor_name}
-                        </span>
-                      )}
-                      {t.latest_comment.created_at && (
-                        <span className="ml-1 normal-case tracking-normal text-slate-400 font-normal">
-                          · {formatRelative(t.latest_comment.created_at)}
-                        </span>
-                      )}
-                    </p>
-                    <p className="mt-0.5 text-xs text-slate-700 line-clamp-2 whitespace-pre-wrap break-words">
-                      {t.latest_comment.comment}
-                    </p>
-                  </div>
+
+                {t.latest_comment?.comment && (
+                  <p className="mt-1 text-xs text-slate-600 line-clamp-1 break-words">
+                    <span className="text-slate-400">
+                      {t.latest_comment.actor_name ? `${t.latest_comment.actor_name}: ` : '“'}
+                    </span>
+                    <span className="italic">{t.latest_comment.comment}</span>
+                  </p>
                 )}
               </div>
 
-              <div className="flex flex-col items-end gap-2 shrink-0">
+              <div className="hidden sm:flex items-center gap-3 shrink-0 text-xs">
+                {t.assignee?.name ? (
+                  <span className="inline-flex items-center gap-1.5 text-slate-600 max-w-[140px] truncate">
+                    <span className="h-5 w-5 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 shrink-0" />
+                    <span className="truncate">{t.assignee.name}</span>
+                  </span>
+                ) : (
+                  <span className="italic text-slate-400">Unassigned</span>
+                )}
                 <StatusBadge status={t.status} />
-                <div className="flex items-center gap-2 text-xs text-slate-500">
-                  {t.assignee?.name ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-5 w-5 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-600" />
-                      {t.assignee.name}
-                    </span>
-                  ) : (
-                    <span className="italic text-slate-400">Unassigned</span>
-                  )}
-                  <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
+                <ArrowUpRight size={14} className="text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
             </div>
           </motion.li>
@@ -262,4 +254,9 @@ function formatRelative(iso) {
   if (hrs < 24) return `${hrs}h ago`;
   const days = Math.floor(hrs / 24);
   return `${days}d ago`;
+}
+
+function formatDate(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }

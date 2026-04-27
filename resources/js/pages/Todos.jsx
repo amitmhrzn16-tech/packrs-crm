@@ -6,7 +6,7 @@ import { todosApi, usersApi } from '../lib/api';
 
 const STATUS_TONES = {
   pending:     'bg-amber-50 text-amber-700 ring-amber-100',
-  in_progress: 'bg-indigo-50 text-indigo-700 ring-indigo-100',
+  in_progress: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
   completed:   'bg-emerald-50 text-emerald-700 ring-emerald-100',
 };
 const PRIORITY_TONES = {
@@ -144,7 +144,7 @@ function TabButton({ active, onClick, icon: Icon, children }) {
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${active ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${active ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
     >
       <Icon size={14} /> {children}
     </button>
@@ -160,7 +160,7 @@ function ReportView({ data, isLoading }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <Stat icon={Users}          label="Team members" value={totals.users} tone="bg-slate-50 text-slate-700" />
-        <Stat icon={ListTodo}       label="Total to-dos" value={totals.total} tone="bg-indigo-50 text-indigo-700" />
+        <Stat icon={ListTodo}       label="Total to-dos" value={totals.total} tone="bg-emerald-50 text-emerald-700" />
         <Stat icon={CheckCircle2}   label="Completed"   value={totals.completed} tone="bg-emerald-50 text-emerald-700" />
         <Stat icon={Clock}          label="Pending"     value={totals.pending} tone="bg-amber-50 text-amber-700" />
         <Stat icon={AlertTriangle}  label="Overdue"     value={totals.overdue} tone="bg-red-50 text-red-700" />
@@ -190,7 +190,7 @@ function ReportView({ data, isLoading }) {
                 <td className="px-4 py-3 text-xs text-slate-500 capitalize">{u.role}</td>
                 <td className="px-4 py-3 text-right text-slate-900">{u.total_todos}</td>
                 <td className="px-4 py-3 text-right text-amber-700">{u.pending_todos}</td>
-                <td className="px-4 py-3 text-right text-indigo-700">{u.in_progress_todos}</td>
+                <td className="px-4 py-3 text-right text-emerald-700">{u.in_progress_todos}</td>
                 <td className="px-4 py-3 text-right text-emerald-700">{u.completed_todos}</td>
                 <td className="px-4 py-3 text-right text-red-700">{u.overdue_todos}</td>
                 <td className="px-4 py-3 text-right">
@@ -263,7 +263,7 @@ function AssignModal({ open, onClose, users }) {
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <ListTodo size={18} className="text-indigo-500" /> Assign to-do
+                <ListTodo size={18} className="text-emerald-500" /> Assign to-do
               </h2>
               <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
             </div>
@@ -315,7 +315,7 @@ function AssignModal({ open, onClose, users }) {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
 function Field({ label, children }) {
   return (

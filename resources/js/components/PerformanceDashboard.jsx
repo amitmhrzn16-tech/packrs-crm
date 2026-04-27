@@ -48,7 +48,7 @@ export default function PerformanceDashboard() {
             <h3 className="font-semibold text-slate-900">Staff Resolution Speed</h3>
             <p className="text-xs text-slate-500">Avg. minutes to resolve by agent (last 30 days)</p>
           </div>
-          <TrendingUp size={18} className="text-indigo-500" />
+          <TrendingUp size={18} className="text-emerald-500" />
         </div>
 
         <StaffBarChart data={staff.data?.data ?? []} loading={staff.isLoading} />
@@ -90,7 +90,7 @@ function StaffBarChart({ data, loading }) {
                 initial={{ width: 0 }}
                 animate={{ width: `${pct}%` }}
                 transition={{ duration: 0.7, ease: 'easeOut' }}
-                className="h-full bg-gradient-to-r from-indigo-500 to-indigo-600"
+                className="h-full bg-gradient-to-r from-emerald-500 to-emerald-600"
               />
               <span className="absolute inset-y-0 right-2 flex items-center text-xs font-medium text-slate-700">
                 {row.avg_resolution_minutes ? `${row.avg_resolution_minutes}m` : '—'}

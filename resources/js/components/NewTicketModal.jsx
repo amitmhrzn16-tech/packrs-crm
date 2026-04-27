@@ -81,7 +81,7 @@ export default function NewTicketModal({ open, onClose }) {
             <div className="flex items-start justify-between mb-5">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <Plus size={18} className="text-indigo-500" /> New support ticket
+                  <Plus size={18} className="text-emerald-500" /> New support ticket
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">Capture a courier escalation and dispatch it.</p>
               </div>
@@ -161,7 +161,7 @@ export default function NewTicketModal({ open, onClose }) {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent';
 
 function Field({ label, span = false, children }) {
   return (

@@ -1,88 +1,137 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CheckCircle2, FileDown, Share2, Check, Send, RotateCcw, X, Trash2 } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronDown, FileDown, MessageSquare, ListChecks, Share2, Check, Send, RotateCcw, X, Trash2 } from 'lucide-react';
 import { authApi, chatApi, ticketsApi, PRINT_URL } from '../lib/api';
 import LogTimeline from './LogTimeline';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
-export default function TicketDetailPane({ selected, onResolve, onDeleted }) {
+const TABS = [
+  { id: 'conversation', label: 'Conversation', icon: MessageSquare },
+  { id: 'activity',     label: 'Activity',     icon: ListChecks },
+  { id: 'notes',        label: 'Notes',        icon: FileDown },
+];
+
+export default function TicketDetailPane({ selected, onResolve, onDeleted, fullPage = false }) {
   const detail = useQuery({
     queryKey: ['ticket', selected?.id],
     queryFn:  () => ticketsApi.get(selected.id),
     enabled:  Boolean(selected?.id),
   });
   const ticket = detail.data?.data ?? selected;
+  const [tab, setTab] = useState('conversation');
 
   return (
     <AnimatePresence mode="wait">
       {ticket ? (
         <motion.aside
           key={ticket.id}
-          initial={{ opacity: 0, x: 24 }}
+          initial={{ opacity: 0, x: 16 }}
           animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 24 }}
-          transition={{ duration: 0.25 }}
-          className="card p-6 h-fit sticky top-6"
+          exit={{ opacity: 0, x: 16 }}
+          transition={{ duration: 0.2 }}
+          className={`card overflow-hidden ${fullPage ? '' : 'h-fit sticky top-6'}`}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-mono text-xs text-slate-500 mb-1">{ticket.tracking_code}</p>
-              <h3 className="text-lg font-semibold text-slate-900">{ticket.subject}</h3>
-              <div className="mt-2 flex items-center gap-2">
-                <StatusBadge status={ticket.status} />
-                <PriorityBadge priority={ticket.priority} />
+          {/* Header */}
+          <div className="px-5 pt-5 pb-3 border-b border-slate-100">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-mono text-slate-400">{ticket.tracking_code}</span>
+                  <PriorityBadge priority={ticket.priority} />
+                  <StatusBadge status={ticket.status} />
+                </div>
+                <h3 className="mt-1.5 text-base font-semibold text-slate-900 leading-snug">{ticket.subject}</h3>
               </div>
-            </div>
-            <div className="flex flex-col items-end gap-2 shrink-0">
-              {ticket.status === 'resolved' ? (
-                <ReopenControl ticket={ticket} />
-              ) : (
-                <>
-                  <button onClick={() => onResolve?.(ticket)} className="btn-primary text-xs py-1.5 px-3">
-                    <CheckCircle2 size={14} /> Resolve
+
+              <div className="flex flex-col items-end gap-1.5 shrink-0">
+                {ticket.status === 'resolved' ? (
+                  <ReopenControl ticket={ticket} />
+                ) : (
+                  <button
+                    onClick={() => onResolve?.(ticket)}
+                    className="text-xs font-medium py-1.5 px-3 inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 transition-colors shadow-sm"
+                  >
+                    <CheckCircle2 size={14} /> Submit as Closed <ChevronDown size={12} className="opacity-70" />
                   </button>
-                  <StatusChanger ticket={ticket} />
-                </>
-              )}
+                )}
+                {ticket.status !== 'resolved' && <StatusChanger ticket={ticket} compact />}
+              </div>
             </div>
           </div>
 
-          <TicketActions ticket={ticket} onDeleted={onDeleted} />
+          {/* Tab bar */}
+          <div className="flex items-center gap-1 px-3 border-b border-slate-100">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-3 py-2.5 text-xs font-medium transition-colors ${
+                    active ? 'text-emerald-700' : 'text-slate-500 hover:text-slate-800'
+                  }`}
+                >
+                  <Icon size={13} />
+                  {t.label}
+                  {active && (
+                    <motion.span
+                      layoutId="ticket-tab-underline"
+                      className="absolute left-2 right-2 -bottom-px h-0.5 bg-emerald-600 rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-          <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
-            {ticket.vendor && (
-              <MetaItem span label={ticket.vendor.type === 'client' ? 'Client' : 'Vendor'}
-                value={`${ticket.vendor.name}${ticket.vendor.full_name && ticket.vendor.full_name !== ticket.vendor.name ? ` — ${ticket.vendor.full_name}` : ''}`} />
+          <div className="p-5 space-y-5">
+            {tab === 'conversation' && (
+              <>
+                <dl className="grid grid-cols-2 gap-3 text-xs">
+                  {ticket.vendor && (
+                    <MetaItem span label={ticket.vendor.type === 'client' ? 'Client' : 'Vendor'}
+                      value={`${ticket.vendor.name}${ticket.vendor.full_name && ticket.vendor.full_name !== ticket.vendor.name ? ` — ${ticket.vendor.full_name}` : ''}`} />
+                  )}
+                  <MetaItem label="Customer" value={ticket.customer?.name} />
+                  <MetaItem label="Phone"    value={ticket.customer?.phone} />
+                  <MetaItem label="Delivery" value={ticket.delivery_address} span />
+                  <MetaItem label="Assignee" value={ticket.assignee?.name ?? '—'} />
+                  <MetaItem label="Created"  value={new Date(ticket.created_at).toLocaleString()} />
+                  {ticket.root_cause && <MetaItem label="Root cause" value={formatCause(ticket.root_cause)} span />}
+                </dl>
+
+                {ticket.description && (
+                  <div>
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Description</h4>
+                    <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
+                  </div>
+                )}
+
+                {ticket.resolution_notes && (
+                  <div>
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Resolution notes</h4>
+                    <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.resolution_notes}</p>
+                  </div>
+                )}
+
+                <CommentComposer ticketId={ticket.id} />
+                <TicketActions ticket={ticket} onDeleted={onDeleted} />
+              </>
             )}
-            <MetaItem label="Customer" value={ticket.customer?.name} />
-            <MetaItem label="Phone"    value={ticket.customer?.phone} />
-            <MetaItem label="Delivery" value={ticket.delivery_address} span />
-            <MetaItem label="Assignee" value={ticket.assignee?.name ?? '—'} />
-            <MetaItem label="Created"  value={new Date(ticket.created_at).toLocaleString()} />
-            {ticket.root_cause && <MetaItem label="Root cause" value={formatCause(ticket.root_cause)} span />}
-          </dl>
 
-          {ticket.description && (
-            <div className="mt-5">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Description</h4>
-              <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.description}</p>
-            </div>
-          )}
+            {tab === 'activity' && <LogTimeline logs={ticket.logs ?? []} />}
 
-          {ticket.resolution_notes && (
-            <div className="mt-4">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Resolution notes</h4>
-              <p className="text-sm text-slate-700 whitespace-pre-wrap leading-relaxed">{ticket.resolution_notes}</p>
-            </div>
-          )}
-
-          <hr className="my-5 border-slate-100" />
-
-          <CommentComposer ticketId={ticket.id} />
-
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-4 mt-6">Activity</h4>
-          <LogTimeline logs={ticket.logs ?? []} />
+            {tab === 'notes' && (
+              <div className="text-sm text-slate-500 italic">
+                {ticket.resolution_notes
+                  ? <p className="not-italic text-slate-700 whitespace-pre-wrap">{ticket.resolution_notes}</p>
+                  : 'No private notes yet. Notes captured during resolution will appear here.'}
+              </div>
+            )}
+          </div>
         </motion.aside>
       ) : (
         <motion.aside
@@ -92,7 +141,7 @@ export default function TicketDetailPane({ selected, onResolve, onDeleted }) {
           exit={{ opacity: 0 }}
           className="card p-8 h-fit text-center"
         >
-          <div className="mx-auto h-12 w-12 rounded-full bg-indigo-50 text-indigo-500 grid place-items-center">
+          <div className="mx-auto h-12 w-12 rounded-full bg-emerald-50 text-emerald-500 grid place-items-center">
             <Bell size={20} />
           </div>
           <p className="mt-3 font-medium text-slate-900">Select a ticket</p>
@@ -144,7 +193,7 @@ function StatusChanger({ ticket }) {
         value={ticket.status}
         onChange={onChange}
         disabled={mutation.isPending}
-        className="text-xs rounded-lg border border-slate-200 bg-white px-2 py-1.5 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none disabled:opacity-60"
+        className="text-xs rounded-lg border border-slate-200 bg-white px-2 py-1.5 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none disabled:opacity-60"
       >
         {STATUS_OPTIONS.map((s) => (
           <option key={s.value} value={s.value}>{s.label}</option>
@@ -237,7 +286,7 @@ function ReopenControl({ ticket }) {
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
                 placeholder="Explain why this ticket needs to be re-opened (min 5 characters)…"
-                className="mt-1 w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none resize-y"
+                className="mt-1 w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none resize-y"
                 disabled={mutation.isPending}
               />
 
@@ -248,7 +297,7 @@ function ReopenControl({ ticket }) {
                 value={nextStatus}
                 onChange={(e) => setNextStatus(e.target.value)}
                 disabled={mutation.isPending}
-                className="mt-1 w-full text-sm rounded-lg border border-slate-200 bg-white px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none"
+                className="mt-1 w-full text-sm rounded-lg border border-slate-200 bg-white px-3 py-2 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none"
               >
                 {STATUS_OPTIONS.map((s) => (
                   <option key={s.value} value={s.value}>{s.label}</option>
@@ -330,7 +379,7 @@ function CommentComposer({ ticketId }) {
         }}
         placeholder="Note an update, ask a teammate (use @name to mention), or paste a customer reply…"
         rows={3}
-        className="w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none resize-y"
+        className="w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none resize-y"
         disabled={mutation.isPending}
       />
       <div className="mt-2 flex items-center justify-between gap-3">

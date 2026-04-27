@@ -11,11 +11,11 @@ export default {
             },
             colors: {
                 brand: {
-                    50: '#eef2ff',
-                    100: '#e0e7ff',
-                    500: '#6366f1',
-                    600: '#4f46e5',
-                    700: '#4338ca',
+                    50:  '#ecfdf5',
+                    100: '#d1fae5',
+                    500: '#3ecf8e',
+                    600: '#2eb87a',
+                    700: '#1f9b65',
                 },
             },
             boxShadow: {

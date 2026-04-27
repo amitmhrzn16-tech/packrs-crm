@@ -7,7 +7,7 @@ import { chatApi, usersApi } from '../lib/api';
 
 const ROLE_TONES = {
   admin:   'bg-red-100 text-red-700',
-  manager: 'bg-indigo-100 text-indigo-700',
+  manager: 'bg-emerald-100 text-emerald-700',
   agent:   'bg-emerald-100 text-emerald-700',
   rider:   'bg-amber-100 text-amber-700',
 };
@@ -61,12 +61,12 @@ export default function Chat() {
                 <button
                   key={c.id}
                   onClick={() => setChannel(c.id)}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${active ? 'bg-indigo-100 text-indigo-800 font-medium' : 'text-slate-700 hover:bg-slate-100'}`}
+                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${active ? 'bg-emerald-100 text-emerald-800 font-medium' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   <Hash size={14} className="shrink-0" />
                   <span className="truncate flex-1">{c.name}</span>
                   {c.unread_count > 0 && !active && (
-                    <span className="min-w-[18px] h-4 px-1 rounded-full bg-indigo-500 text-[9px] font-bold text-white grid place-items-center">
+                    <span className="min-w-[18px] h-4 px-1 rounded-full bg-emerald-500 text-[9px] font-bold text-white grid place-items-center">
                       {c.unread_count > 99 ? '99+' : c.unread_count}
                     </span>
                   )}
@@ -125,7 +125,7 @@ function MessageList({ messages, isLoading }) {
             className={`flex gap-3 ${sameAuthor ? 'mt-1' : 'mt-4'}`}
           >
             {!sameAuthor ? (
-              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-700 text-white font-semibold grid place-items-center text-xs shrink-0">
+              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-700 text-white font-semibold grid place-items-center text-xs shrink-0">
                 {m.user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('') ?? '?'}
               </div>
             ) : (
@@ -159,7 +159,7 @@ function MessageList({ messages, isLoading }) {
 function TicketCard({ ticket }) {
   return (
     <div className="mt-2 inline-flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 max-w-full">
-      <div className="h-7 w-7 rounded-lg bg-indigo-100 text-indigo-600 grid place-items-center shrink-0">
+      <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-600 grid place-items-center shrink-0">
         <TicketIcon size={13} />
       </div>
       <div className="min-w-0">
@@ -174,7 +174,7 @@ function renderBody(body) {
   const parts = body.split(/(@[a-zA-Z0-9._-]+)/g);
   return parts.map((p, i) =>
     p.startsWith('@')
-      ? <span key={i} className="bg-indigo-100 text-indigo-700 rounded px-1 font-medium">{p}</span>
+      ? <span key={i} className="bg-emerald-100 text-emerald-700 rounded px-1 font-medium">{p}</span>
       : <span key={i}>{p}</span>,
   );
 }
@@ -254,7 +254,7 @@ function Composer({ channelId, users }) {
               onClick={() => pickMention(u)}
               className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 text-left"
             >
-              <div className="h-6 w-6 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-bold grid place-items-center">
+              <div className="h-6 w-6 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold grid place-items-center">
                 {u.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
               </div>
               <div className="min-w-0 flex-1">
@@ -273,7 +273,7 @@ function Composer({ channelId, users }) {
           onKeyDown={onKeyDown}
           rows={1}
           placeholder="Message #channel — use @ to mention"
-          className="flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          className="flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
           style={{ maxHeight: 120 }}
         />
         <button
