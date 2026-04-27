@@ -10,6 +10,7 @@ import Settings from './pages/Settings';
 import Todos from './pages/Todos';
 import Chat from './pages/Chat';
 import RateCalculator from './pages/RateCalculator';
+import TicketView from './pages/TicketView';
 
 export default function App() {
   return (
@@ -19,7 +20,8 @@ export default function App() {
         <main className="flex-1 min-w-0">
           <Routes>
             <Route path="/"          element={<Dashboard />} />
-            <Route path="/tickets"   element={<Tickets />} />
+            <Route path="/tickets"        element={<Tickets />} />
+            <Route path="/tickets/:id"    element={<TicketView />} />
             <Route path="/analytics" element={<Analytics />} />
             <Route path="/vendors"   element={<Vendors />} />
             <Route path="/team"      element={<Team />} />

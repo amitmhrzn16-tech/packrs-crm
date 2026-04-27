@@ -109,7 +109,7 @@ function Section({ icon: Icon, title, subtitle, children }) {
   return (
     <div className="card p-6">
       <div className="flex items-start gap-3 mb-5">
-        <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center">
+        <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center">
           <Icon size={18} />
         </div>
         <div>
@@ -126,7 +126,7 @@ function Grid({ children }) {
   return <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{children}</div>;
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
 function Input({ label, span = false, icon: Icon, ...props }) {
   return (
@@ -144,7 +144,7 @@ function Toggle({ label, checked, onChange }) {
   return (
     <label className="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer">
       <span className="text-sm font-medium text-slate-800">{label}</span>
-      <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-indigo-600' : 'bg-slate-300'}`}>
+      <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-emerald-600' : 'bg-slate-300'}`}>
         <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
         <input type="checkbox" className="sr-only" checked={checked} onChange={onChange} />
       </span>
@@ -173,7 +173,7 @@ function RolesManager() {
         <p className="text-xs text-slate-500">
           {roles.length} role{roles.length === 1 ? '' : 's'} · {permissions.length} permissions available
         </p>
-        <button type="button" onClick={() => setEditor({ open: true, role: null })} className="btn-secondary text-indigo-600">
+        <button type="button" onClick={() => setEditor({ open: true, role: null })} className="btn-secondary text-emerald-600">
           <Plus size={14} /> New role
         </button>
       </div>
@@ -201,7 +201,7 @@ function RolesManager() {
                 <button
                   type="button"
                   onClick={() => setEditor({ open: true, role: r })}
-                  className="text-xs px-2.5 py-1.5 rounded-lg text-indigo-600 hover:bg-indigo-50 font-medium"
+                  className="text-xs px-2.5 py-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 font-medium"
                 >
                   Edit permissions
                 </button>
@@ -295,7 +295,7 @@ function RoleEditor({ open, role, permissions, onClose }) {
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <Shield size={18} className="text-indigo-500" />
+                <Shield size={18} className="text-emerald-500" />
                 {editing ? `Edit role — ${role.label}` : 'Create role'}
               </h2>
               <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
@@ -356,7 +356,7 @@ function RoleEditor({ open, role, permissions, onClose }) {
                             checked={checked}
                             disabled={adminLocked}
                             onChange={() => togglePerm(p.id)}
-                            className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
                           />
                           <span>{p.label}</span>
                         </label>
@@ -398,7 +398,7 @@ const STATUS_COLORS = ['slate', 'blue', 'indigo', 'violet', 'amber', 'emerald', 
 const swatch = {
   slate:    'bg-slate-100 text-slate-700 ring-slate-200',
   blue:     'bg-blue-100 text-blue-700 ring-blue-200',
-  indigo:   'bg-indigo-100 text-indigo-700 ring-indigo-200',
+  indigo:   'bg-emerald-100 text-emerald-700 ring-emerald-200',
   violet:   'bg-violet-100 text-violet-700 ring-violet-200',
   amber:    'bg-amber-100 text-amber-700 ring-amber-200',
   emerald:  'bg-emerald-100 text-emerald-700 ring-emerald-200',
@@ -492,12 +492,12 @@ function StatusesManager() {
                     }}
                     autoFocus
                     placeholder="Status name"
-                    className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs flex-1 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs flex-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   />
                   <select
                     value={editDraft.color}
                     onChange={(e) => setEditDraft((d) => ({ ...d, color: e.target.value }))}
-                    className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs w-28 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs w-28 focus:outline-none focus:ring-2 focus:ring-emerald-500"
                   >
                     {STATUS_COLORS.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -562,7 +562,7 @@ function StatusesManager() {
                     <button
                       type="button"
                       onClick={() => startEdit(s)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50"
+                      className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50"
                       title="Edit"
                     >
                       <Pencil size={14} />
@@ -590,12 +590,12 @@ function StatusesManager() {
             value={draft.label}
             onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
             placeholder="e.g. Waiting on customer"
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 flex-1"
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 flex-1"
           />
           <select
             value={draft.color}
             onChange={(e) => setDraft((d) => ({ ...d, color: e.target.value }))}
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 sm:w-40"
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-40"
           >
             {STATUS_COLORS.map((c) => (
               <option key={c} value={c}>{c}</option>

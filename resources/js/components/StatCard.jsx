@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 
 export default function StatCard({ label, value, trend, icon: Icon, tone = 'indigo' }) {
   const tones = {
-    indigo:  { bg: 'bg-indigo-50',  text: 'text-indigo-600',  ring: 'ring-indigo-100' },
+    indigo:  { bg: 'bg-emerald-50',  text: 'text-emerald-600',  ring: 'ring-emerald-100' },
     emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', ring: 'ring-emerald-100' },
     amber:   { bg: 'bg-amber-50',   text: 'text-amber-600',   ring: 'ring-amber-100' },
     red:     { bg: 'bg-red-50',     text: 'text-red-600',     ring: 'ring-red-100' },

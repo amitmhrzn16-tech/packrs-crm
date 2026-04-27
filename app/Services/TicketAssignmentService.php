@@ -57,7 +57,7 @@ class TicketAssignmentService
                     type:  'ticket.assigned',
                     title: "You've been assigned {$ticket->tracking_code}",
                     body:  $ticket->subject . ' · priority ' . $ticket->priority,
-                    url:   "/tickets?focus={$ticket->id}",
+                    url:   "/tickets/{$ticket->id}",
                     targetType: 'ticket',
                     targetId:   $ticket->id,
                     actor: $actor,

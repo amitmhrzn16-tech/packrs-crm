@@ -16,7 +16,7 @@ const TYPE_ICONS = {
 };
 
 const TYPE_TONES = {
-  'ticket.created':    'bg-indigo-100 text-indigo-700',
+  'ticket.created':    'bg-emerald-100 text-emerald-700',
   'ticket.assigned':   'bg-emerald-100 text-emerald-700',
   'ticket.commented':  'bg-slate-100 text-slate-700',
   'ticket.mentioned':  'bg-amber-100 text-amber-700',
@@ -59,7 +59,7 @@ export default function NotificationBell() {
   const click = (n) => {
     if (!n.read_at) readOne.mutate(n.id);
     setOpen(false);
-    if (n.url) navigate(n.url);
+    if (n.url) navigate(normalizeNotificationUrl(n.url));
   };
 
   return (
@@ -91,7 +91,7 @@ export default function NotificationBell() {
               {unread > 0 && (
                 <button
                   onClick={() => readAll.mutate()}
-                  className="text-[11px] text-indigo-600 font-medium hover:text-indigo-700 inline-flex items-center gap-1"
+                  className="text-[11px] text-emerald-600 font-medium hover:text-emerald-700 inline-flex items-center gap-1"
                 >
                   <CheckCheck size={12} /> Mark all read
                 </button>
@@ -112,7 +112,7 @@ export default function NotificationBell() {
                     <button
                       key={n.id}
                       onClick={() => click(n)}
-                      className={`w-full text-left px-4 py-3 flex items-start gap-3 border-b border-slate-50 hover:bg-slate-50 transition-colors ${isUnread ? 'bg-indigo-50/30' : ''}`}
+                      className={`w-full text-left px-4 py-3 flex items-start gap-3 border-b border-slate-50 hover:bg-slate-50 transition-colors ${isUnread ? 'bg-emerald-50/30' : ''}`}
                     >
                       <div className={`h-8 w-8 rounded-lg grid place-items-center shrink-0 ${isUnread ? tone : 'bg-slate-100 text-slate-500'}`}>
                         <Icon size={14} />
@@ -122,7 +122,7 @@ export default function NotificationBell() {
                           <div className={`text-sm ${isUnread ? 'font-semibold text-slate-900' : 'text-slate-700'} truncate flex-1`}>
                             {n.title}
                           </div>
-                          {isUnread && <span className="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 shrink-0" />}
+                          {isUnread && <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />}
                         </div>
                         {n.body && <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.body}</div>}
                         <div className="text-[10px] text-slate-400 mt-1">
@@ -139,6 +139,15 @@ export default function NotificationBell() {
       </AnimatePresence>
     </div>
   );
+}
+
+// Older notifications point at `/tickets?focus={id}` from before tickets had
+// their own page. Rewrite those to `/tickets/{id}` on click so they actually open.
+function normalizeNotificationUrl(url) {
+  if (!url) return url;
+  const m = url.match(/^\/tickets\?(?:[^#]*&)?focus=(\d+)/);
+  if (m) return `/tickets/${m[1]}`;
+  return url;
 }
 
 function relativeTime(iso) {

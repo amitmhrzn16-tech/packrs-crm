@@ -30,7 +30,12 @@ class TicketController extends Controller
             ->with(['assignee', 'creator', 'vendor', 'latestComment.actor'])
             ->withCount(['logs as comments_count' => fn ($q) => $q->where('event', 'comment')]);
 
-        if ($status = $request->query('status')) {
+        $view = $request->query('view'); // active | resolved | null
+        if ($view === 'active') {
+            $query->whereNotIn('status', ['resolved', 'cancelled']);
+        } elseif ($view === 'resolved') {
+            $query->where('status', 'resolved');
+        } elseif ($status = $request->query('status')) {
             $query->where('status', $status);
         }
         if ($priority = $request->query('priority')) {
@@ -109,7 +114,7 @@ class TicketController extends Controller
             type:  'ticket.created',
             title: "New ticket: {$ticket->subject}",
             body:  "{$ticket->tracking_code} · {$ticket->customer_name} · priority {$ticket->priority}",
-            url:   "/tickets?focus={$ticket->id}",
+            url:   "/tickets/{$ticket->id}",
             targetType: 'ticket',
             targetId:   $ticket->id,
             actor: $request->user(),
@@ -295,7 +300,7 @@ class TicketController extends Controller
             type:   'ticket.commented',
             title:  "New comment on {$ticket->tracking_code}",
             body:   \Illuminate\Support\Str::limit($data['comment'], 140),
-            url:    "/tickets?focus={$ticket->id}",
+            url:    "/tickets/{$ticket->id}",
             targetType: 'ticket',
             targetId:   $ticket->id,
             actor:  $request->user(),
@@ -307,7 +312,7 @@ class TicketController extends Controller
                 type:   'ticket.mentioned',
                 title:  "You were mentioned on {$ticket->tracking_code}",
                 body:   \Illuminate\Support\Str::limit($data['comment'], 140),
-                url:    "/tickets?focus={$ticket->id}",
+                url:    "/tickets/{$ticket->id}",
                 targetType: 'ticket',
                 targetId:   $ticket->id,
                 actor:  $request->user(),

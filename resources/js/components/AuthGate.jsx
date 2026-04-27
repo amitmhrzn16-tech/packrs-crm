@@ -40,10 +40,10 @@ function LoginCard({ onAuthed }) {
   };
 
   return (
-    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-slate-100 via-slate-50 to-indigo-50 p-6">
+    <div className="min-h-screen grid place-items-center bg-gradient-to-br from-slate-100 via-slate-50 to-emerald-50 p-6">
       <div className="w-full max-w-sm">
         <div className="flex items-center gap-3 mb-6">
-          <div className="h-11 w-11 rounded-2xl bg-indigo-600 text-white grid place-items-center shadow-lg shadow-indigo-500/30">
+          <div className="h-11 w-11 rounded-2xl bg-emerald-600 text-white grid place-items-center shadow-lg shadow-emerald-500/30">
             <Package size={20} />
           </div>
           <div>
@@ -54,7 +54,7 @@ function LoginCard({ onAuthed }) {
 
         <form onSubmit={submit} className="glass rounded-2xl p-6">
           <h1 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-            <ShieldCheck size={18} className="text-indigo-500" /> Sign in
+            <ShieldCheck size={18} className="text-emerald-500" /> Sign in
           </h1>
           <p className="text-sm text-slate-500 mt-1">Use your Packrs CRM credentials.</p>
 
@@ -67,7 +67,7 @@ function LoginCard({ onAuthed }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 bg-white/80 pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full rounded-xl border border-slate-200 bg-white/80 pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 placeholder="you@packrs.co"
               />
             </div>
@@ -82,7 +82,7 @@ function LoginCard({ onAuthed }) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full rounded-xl border border-slate-200 bg-white/80 pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent"
+                className="w-full rounded-xl border border-slate-200 bg-white/80 pl-9 pr-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
                 placeholder="••••••••"
               />
             </div>

@@ -83,7 +83,7 @@ function CalculatorCard() {
   return (
     <div className="card p-6 space-y-4">
       <div className="flex items-center gap-2">
-        <div className="h-9 w-9 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center">
+        <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center">
           <Calculator size={18} />
         </div>
         <div>
@@ -126,7 +126,7 @@ function CalculatorCard() {
           <p className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
             <Phone size={11} className="shrink-0" />
             <span className="font-medium text-slate-600">Contact:</span>
-            <a href={`tel:${selectedRate.contact_number}`} className="hover:text-indigo-600">{selectedRate.contact_number}</a>
+            <a href={`tel:${selectedRate.contact_number}`} className="hover:text-emerald-600">{selectedRate.contact_number}</a>
           </p>
         )}
       </Field>
@@ -152,10 +152,10 @@ function CalculatorCard() {
       </button>
 
       {calc.data?.data && (
-        <div className="rounded-xl border border-indigo-100 bg-indigo-50/40 p-4 space-y-2">
+        <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 space-y-2">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs uppercase tracking-wider text-indigo-700 font-semibold">Total</span>
-            <span className="text-2xl font-bold text-indigo-900">Rs {Number(calc.data.data.calculation.total).toFixed(2)}</span>
+            <span className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">Total</span>
+            <span className="text-2xl font-bold text-emerald-900">Rs {Number(calc.data.data.calculation.total).toFixed(2)}</span>
           </div>
           <Breakdown calc={calc.data.data.calculation} />
         </div>
@@ -284,7 +284,7 @@ function ToLocationCombobox({ rates, value, onChange }) {
               aria-selected={i === highlight}
               onMouseDown={(e) => { e.preventDefault(); select(r); }}
               onMouseEnter={() => setHighlight(i)}
-              className={`px-3 py-2 cursor-pointer ${i === highlight ? 'bg-indigo-50' : 'hover:bg-slate-50'}`}
+              className={`px-3 py-2 cursor-pointer ${i === highlight ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
             >
               <div className="text-sm font-medium text-slate-900">{r.to_location}</div>
               {r.areas_covered?.length > 0 && (
@@ -388,7 +388,7 @@ function RateRow({ rate, onEdit, onDelete }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-medium text-slate-900">{rate.to_location}</span>
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded ring-1 ring-indigo-100">
+          <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded ring-1 ring-emerald-100">
             {SERVICE_LABEL[rate.service_type] ?? rate.service_type}
           </span>
           {!rate.active && (
@@ -410,12 +410,12 @@ function RateRow({ rate, onEdit, onDelete }) {
         {rate.contact_number && (
           <div className="mt-0.5 text-[11px] text-slate-500">
             <Phone size={11} className="inline mr-1" />
-            <a href={`tel:${rate.contact_number}`} className="hover:text-indigo-600">{rate.contact_number}</a>
+            <a href={`tel:${rate.contact_number}`} className="hover:text-emerald-600">{rate.contact_number}</a>
           </div>
         )}
       </div>
       <div className="flex items-center gap-1">
-        <button onClick={onEdit} className="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50" title="Edit">
+        <button onClick={onEdit} className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50" title="Edit">
           <Pencil size={14} />
         </button>
         <button onClick={onDelete} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
@@ -616,7 +616,7 @@ function BulkUpload() {
               type="button"
               onClick={() => downloadTemplate.mutate()}
               disabled={downloadTemplate.isPending}
-              className="text-xs inline-flex items-center gap-1.5 text-indigo-600 hover:text-indigo-800 disabled:opacity-50"
+              className="text-xs inline-flex items-center gap-1.5 text-emerald-600 hover:text-emerald-800 disabled:opacity-50"
             >
               <FileDown size={13} /> {downloadTemplate.isPending ? 'Preparing…' : 'Download template (.xlsx)'}
             </button>
@@ -624,9 +624,9 @@ function BulkUpload() {
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
               <p className="font-semibold text-slate-700">Column reference</p>
               <p className="mt-0.5 font-mono text-[10px] leading-snug">
-                A <span className="text-slate-400">to_location</span> · B <span className="text-slate-400">service_type</span> · C <span className="text-slate-400">base_rate</span> · D <span className="text-slate-400">base_kg_limit</span> · E <span className="text-slate-400">additional_kg_mode</span> · F <span className="text-slate-400">additional_kg_rate</span> · G <span className="text-slate-400">areas_covered</span> · <span className="text-indigo-700 font-semibold">H contact_number</span> · I <span className="text-slate-400">from_location</span> · J <span className="text-slate-400">active</span>
+                A <span className="text-slate-400">to_location</span> · B <span className="text-slate-400">service_type</span> · C <span className="text-slate-400">base_rate</span> · D <span className="text-slate-400">base_kg_limit</span> · E <span className="text-slate-400">additional_kg_mode</span> · F <span className="text-slate-400">additional_kg_rate</span> · G <span className="text-slate-400">areas_covered</span> · <span className="text-emerald-700 font-semibold">H contact_number</span> · I <span className="text-slate-400">from_location</span> · J <span className="text-slate-400">active</span>
               </p>
-              <p className="mt-1">Column <strong className="text-indigo-700">H = branch contact number</strong> (optional, e.g. <code>9801234567</code>).</p>
+              <p className="mt-1">Column <strong className="text-emerald-700">H = branch contact number</strong> (optional, e.g. <code>9801234567</code>).</p>
             </div>
 
             <Field label="Spreadsheet file">
@@ -634,7 +634,7 @@ function BulkUpload() {
                 type="file"
                 accept=".xlsx,.xls,.csv"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); upload.reset(); }}
-                className="block w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-600 file:text-white file:font-medium hover:file:bg-indigo-700 file:cursor-pointer"
+                className="block w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-medium hover:file:bg-emerald-700 file:cursor-pointer"
               />
             </Field>
 

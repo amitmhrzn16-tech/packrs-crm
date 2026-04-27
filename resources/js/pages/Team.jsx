@@ -6,7 +6,7 @@ import { authApi, usersApi } from '../lib/api';
 
 const ROLE_TONES = {
   admin:   'bg-red-50 text-red-700 ring-red-100',
-  manager: 'bg-indigo-50 text-indigo-700 ring-indigo-100',
+  manager: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
   agent:   'bg-emerald-50 text-emerald-700 ring-emerald-100',
   rider:   'bg-amber-50 text-amber-700 ring-amber-100',
 };
@@ -50,7 +50,7 @@ export default function Team() {
             >
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-indigo-400 to-indigo-700 grid place-items-center text-white font-semibold">
+                  <div className="h-11 w-11 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-700 grid place-items-center text-white font-semibold">
                     {u.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
                   </div>
                   <div className="min-w-0">
@@ -61,7 +61,7 @@ export default function Team() {
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setModal({ open: true, user: u })}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors opacity-0 group-hover:opacity-100"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors opacity-0 group-hover:opacity-100"
                     title="Edit"
                   >
                     <Pencil size={14} />
@@ -192,7 +192,7 @@ function MemberModal({ open, user, onClose }) {
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                {editing ? <Pencil size={18} className="text-indigo-500" /> : <UserPlus size={18} className="text-indigo-500" />}
+                {editing ? <Pencil size={18} className="text-emerald-500" /> : <UserPlus size={18} className="text-emerald-500" />}
                 {editing ? `Edit ${user.name}` : 'Add team member'}
               </h2>
               <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
@@ -222,7 +222,7 @@ function MemberModal({ open, user, onClose }) {
               {editing && (
                 <label className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-slate-50 cursor-pointer">
                   <span className="text-sm font-medium text-slate-800">Active</span>
-                  <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${form.is_active ? 'bg-indigo-600' : 'bg-slate-300'}`}>
+                  <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${form.is_active ? 'bg-emerald-600' : 'bg-slate-300'}`}>
                     <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform ${form.is_active ? 'translate-x-4' : 'translate-x-0.5'}`} />
                     <input type="checkbox" className="sr-only" checked={form.is_active} onChange={set('is_active')} />
                   </span>
@@ -251,7 +251,7 @@ function MemberModal({ open, user, onClose }) {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
 function Input({ label, ...props }) {
   return (

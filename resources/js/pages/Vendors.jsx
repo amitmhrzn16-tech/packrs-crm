@@ -8,7 +8,7 @@ import {
 import { vendorsApi } from '../lib/api';
 
 const TYPE_TONES = {
-  vendor: 'bg-indigo-50 text-indigo-700 ring-indigo-100',
+  vendor: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
   client: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
 };
 
@@ -51,12 +51,12 @@ export default function Vendors() {
             <input
               value={query} onChange={(e) => setQuery(e.target.value)}
               placeholder="Search name, phone, email…"
-              className="pl-9 pr-3 py-2 w-64 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="pl-9 pr-3 py-2 w-64 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
           </div>
           <select
             value={type} onChange={(e) => setType(e.target.value)}
-            className="py-2 pl-3 pr-8 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="py-2 pl-3 pr-8 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
           >
             <option value="">All types</option>
             <option value="vendor">Vendors</option>
@@ -106,7 +106,7 @@ export default function Vendors() {
                   <button
                     onClick={() => setModal({ open: true, vendor: v })}
                     title="Edit"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition-colors opacity-0 group-hover:opacity-100"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 transition-colors opacity-0 group-hover:opacity-100"
                   >
                     <Pencil size={14} />
                   </button>
@@ -247,7 +247,7 @@ function VendorModal({ open, vendor, defaultType, onClose }) {
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                {editing ? <Pencil size={18} className="text-indigo-500" /> : <Plus size={18} className="text-indigo-500" />}
+                {editing ? <Pencil size={18} className="text-emerald-500" /> : <Plus size={18} className="text-emerald-500" />}
                 {editing ? `Edit ${vendor.name}` : `Add ${form.type}`}
               </h2>
               <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
@@ -333,7 +333,7 @@ function BulkImportModal({ open, onClose }) {
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <Upload size={18} className="text-indigo-500" /> Bulk import
+                <Upload size={18} className="text-emerald-500" /> Bulk import
               </h2>
               <button onClick={reset} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
             </div>
@@ -358,7 +358,7 @@ function BulkImportModal({ open, onClose }) {
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => { e.preventDefault(); setFile(e.dataTransfer.files[0]); }}
               onClick={() => fileRef.current?.click()}
-              className="block border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-indigo-400 hover:bg-indigo-50/40 transition-colors"
+              className="block border-2 border-dashed border-slate-300 rounded-xl p-6 text-center cursor-pointer hover:border-emerald-400 hover:bg-emerald-50/40 transition-colors"
             >
               <Upload size={24} className="mx-auto text-slate-400 mb-2" />
               {file ? (
@@ -404,7 +404,7 @@ function BulkImportModal({ open, onClose }) {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
 
 function Field({ label, span = false, children }) {
   return (
