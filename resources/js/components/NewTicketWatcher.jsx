@@ -27,7 +27,7 @@ export default function NewTicketWatcher() {
     queryKey: ['ticket-watcher'],
     queryFn:  () => ticketsApi.list({ view: 'active', per_page: 1 }),
     enabled,
-    refetchInterval: 60_000,    // poll every minute
+    refetchInterval: 15_000,   // poll every 15s for snappy alerts
     refetchOnWindowFocus: true,
     staleTime: 0,
   });

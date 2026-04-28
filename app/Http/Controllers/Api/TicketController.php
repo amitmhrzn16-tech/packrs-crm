@@ -212,19 +212,19 @@ class TicketController extends Controller
     {
         $data = $request->validate([
             'root_cause'       => ['required', 'in:rider_error,traffic,wrong_address,incorrect_phone,damaged_package,customer_unavailable,weather,system_error,other'],
-            'resolution_notes' => ['required', 'string', 'min:5'],
+            'resolution_notes' => ['nullable', 'string'],
         ]);
 
         $ticket->fill([
             'root_cause'       => $data['root_cause'],
-            'resolution_notes' => $data['resolution_notes'],
+            'resolution_notes' => $data['resolution_notes'] ?? null,
         ]);
 
         $ticket = $this->assignments->transitionStatus(
             $ticket,
             'resolved',
             $request->user(),
-            $data['resolution_notes'],
+            $data['resolution_notes'] ?? null,
         );
 
         $this->whatsapp->sendResolutionConfirmation($ticket);
@@ -239,14 +239,14 @@ class TicketController extends Controller
         }
 
         $data = $request->validate([
-            'reason' => ['required', 'string', 'min:5'],
+            'reason' => ['nullable', 'string'],
             // Allow any key currently in the ticket_statuses table, except "resolved"
             // (the ticket is leaving that state).
             'status' => ['nullable', \Illuminate\Validation\Rule::exists('ticket_statuses', 'key')->where(fn ($q) => $q->where('key', '!=', 'resolved'))],
         ]);
 
         $nextStatus = $data['status'] ?? 'in_transit';
-        $reason     = trim($data['reason']);
+        $reason     = trim((string) ($data['reason'] ?? '')) ?: 'Re-opened';
 
         DB::transaction(function () use ($ticket, $nextStatus, $reason, $request) {
             $ticket->fill([

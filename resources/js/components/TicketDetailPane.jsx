@@ -264,7 +264,7 @@ function ReopenControl({ ticket }) {
     },
   });
 
-  const valid = reason.trim().length >= 5;
+  const valid = !mutation.isPending; // reason is optional now
 
   return (
     <>
@@ -314,13 +314,13 @@ function ReopenControl({ ticket }) {
               </div>
 
               <label className="block mt-4 text-[11px] uppercase tracking-wider font-semibold text-slate-500">
-                Reason for re-opening <span className="text-red-500">*</span>
+                Reason for re-opening <span className="text-slate-400 normal-case font-normal">(optional)</span>
               </label>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={3}
-                placeholder="Explain why this ticket needs to be re-opened (min 5 characters)…"
+                placeholder="Why is this ticket being re-opened? (optional)"
                 className="mt-1 w-full text-sm rounded-lg border border-slate-200 px-3 py-2 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none resize-y"
                 disabled={mutation.isPending}
               />
