@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { X, Plus } from 'lucide-react';
+import { X, Plus, ChevronDown } from 'lucide-react';
 import { ticketsApi, usersApi, vendorsApi } from '../lib/api';
 
 const EMPTY = {
@@ -112,14 +112,11 @@ export default function NewTicketModal({ open, onClose }) {
               </Field>
 
               <Field label="Vendor / Client" span>
-                <select value={form.vendor_id} onChange={set('vendor_id')} className={inputCls}>
-                  <option value="">— Walk-in (no linked vendor) —</option>
-                  {vendorList.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} · {v.type === 'client' ? 'Client' : 'Vendor'}{v.full_name && v.full_name !== v.name ? ` (${v.full_name})` : ''}
-                    </option>
-                  ))}
-                </select>
+                <VendorCombobox
+                  vendors={vendorList}
+                  value={form.vendor_id}
+                  onChange={(id) => setForm((f) => ({ ...f, vendor_id: id }))}
+                />
               </Field>
 
               <Field label="Customer name">
@@ -162,6 +159,142 @@ export default function NewTicketModal({ open, onClose }) {
 }
 
 const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent';
+
+function VendorCombobox({ vendors, value, onChange }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [highlight, setHighlight] = useState(0);
+  const wrapRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const selected = vendors.find((v) => String(v.id) === String(value));
+
+  useEffect(() => {
+    if (selected && !open) setQuery('');
+  }, [selected, open]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return vendors;
+    return vendors.filter((v) => {
+      const hay = `${v.name} ${v.full_name ?? ''} ${v.type ?? ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [vendors, query]);
+
+  useEffect(() => { setHighlight(0); }, [query, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDoc = (e) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, [open]);
+
+  const pick = (v) => {
+    onChange(v ? String(v.id) : '');
+    setOpen(false);
+    setQuery('');
+    inputRef.current?.blur();
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (!open) setOpen(true);
+      setHighlight((h) => Math.min(h + 1, filtered.length)); // +1 to allow Walk-in row
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setHighlight((h) => Math.max(0, h - 1));
+    } else if (e.key === 'Enter') {
+      if (open) {
+        e.preventDefault();
+        if (highlight === 0) pick(null);
+        else pick(filtered[highlight - 1]);
+      }
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
+  };
+
+  const display = open
+    ? query
+    : (selected
+        ? `${selected.name}${selected.full_name && selected.full_name !== selected.name ? ` — ${selected.full_name}` : ''}`
+        : '');
+
+  return (
+    <div ref={wrapRef} className="relative">
+      <input
+        ref={inputRef}
+        type="text"
+        value={display}
+        onChange={(e) => { setQuery(e.target.value); if (!open) setOpen(true); }}
+        onFocus={() => setOpen(true)}
+        onClick={() => setOpen(true)}
+        onKeyDown={onKeyDown}
+        placeholder="Type to search or pick — Walk-in if blank"
+        autoComplete="off"
+        className={`${inputCls} pr-9`}
+      />
+      <button
+        type="button"
+        tabIndex={-1}
+        onClick={() => setOpen((o) => !o)}
+        className="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-slate-600"
+        aria-label="Toggle vendors"
+      >
+        <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <ul
+          role="listbox"
+          className="absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
+        >
+          <li
+            role="option"
+            aria-selected={highlight === 0}
+            onMouseDown={(e) => { e.preventDefault(); pick(null); }}
+            onMouseEnter={() => setHighlight(0)}
+            className={`px-3 py-2 cursor-pointer text-sm italic ${highlight === 0 ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
+          >
+            — Walk-in (no linked vendor) —
+          </li>
+          {filtered.length === 0 && (
+            <li className="px-3 py-2 text-xs text-slate-400">No matches for &ldquo;{query}&rdquo;.</li>
+          )}
+          {filtered.map((v, i) => {
+            const idx = i + 1;
+            return (
+              <li
+                key={v.id}
+                role="option"
+                aria-selected={highlight === idx}
+                onMouseDown={(e) => { e.preventDefault(); pick(v); }}
+                onMouseEnter={() => setHighlight(idx)}
+                className={`px-3 py-2 cursor-pointer flex items-center gap-2 ${highlight === idx ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${v.type === 'client' ? 'bg-emerald-500' : 'bg-violet-500'}`} />
+                <div className="min-w-0">
+                  <div className="text-sm font-medium text-slate-900 truncate">{v.name}</div>
+                  {v.full_name && v.full_name !== v.name && (
+                    <div className="text-[11px] text-slate-500 truncate">{v.full_name}</div>
+                  )}
+                </div>
+                <span className="ml-auto text-[10px] uppercase tracking-wider text-slate-400">
+                  {v.type === 'client' ? 'Client' : 'Vendor'}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function Field({ label, span = false, children }) {
   return (

@@ -116,3 +116,52 @@ export function stopNewTicketLoop() {
 export function isLoopRunning() {
   return loopTimer !== null;
 }
+
+/**
+ * Soft single-note "blip" for plain new chat messages. Lower pitch and shorter
+ * than the new-ticket ping so it's noticeable without being alarming.
+ */
+export function playChatBlip({ force = false } = {}) {
+  if (typeof window === 'undefined') return;
+  if (!force && localStorage.getItem('packrs_mute') === '1') return;
+  const c = getCtx();
+  if (!c) return;
+  const now = c.currentTime;
+
+  const osc  = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(660, now); // E5
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  osc.connect(gain).connect(c.destination);
+  osc.start(now);
+  osc.stop(now + 0.18);
+}
+
+/**
+ * Triple-note "mention" alert — three quick rising pings to grab attention
+ * when someone @-tags the current user.
+ */
+export function playMentionBeep({ force = false } = {}) {
+  if (typeof window === 'undefined') return;
+  if (!force && localStorage.getItem('packrs_mute') === '1') return;
+  const c = getCtx();
+  if (!c) return;
+  const now = c.currentTime;
+
+  const tones = [[784, 0], [988, 0.10], [1175, 0.20]]; // G5 → B5 → D6
+  tones.forEach(([freq, t]) => {
+    const osc  = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now + t);
+    gain.gain.setValueAtTime(0.0001, now + t);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + t + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.16);
+    osc.connect(gain).connect(c.destination);
+    osc.start(now + t);
+    osc.stop(now + t + 0.18);
+  });
+}

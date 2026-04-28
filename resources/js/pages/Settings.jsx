@@ -1,27 +1,61 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Bell, Slack, MessageSquare, Building2, Save, LogOut, KeyRound, Shield, Plus, Trash2, Lock, X, ListOrdered, ArrowUp, ArrowDown, Pencil, Check } from 'lucide-react';
-import { authApi, rolesApi, statusesApi } from '../lib/api';
+import { Bell, Slack, MessageSquare, Building2, Save, LogOut, KeyRound, Shield, Plus, Trash2, Lock, X, ListOrdered, ArrowUp, ArrowDown, Pencil, Check, Send, AlertCircle } from 'lucide-react';
+import { authApi, rolesApi, settingsApi, statusesApi } from '../lib/api';
+
+const DEFAULT_FORM = {
+  org_name:          'Packrs Courier Co.',
+  support_email:     'support@packrs.co',
+  slack_webhook:     '',
+  slack_channel:     '#support-tickets',
+  whatsapp_token:    '',
+  whatsapp_from:     '',
+  notify_on_new:     true,
+  notify_on_resolve: true,
+  notify_on_sla:     true,
+};
+
+const truthy = (v) => v === true || v === '1' || v === 1 || v === 'true';
 
 export default function Settings() {
-  const [saved, setSaved] = useState(false);
-  const [form, setForm] = useState({
-    org_name:        'Packrs Courier Co.',
-    support_email:   'support@packrs.co',
-    slack_webhook:   'https://hooks.slack.com/services/…',
-    slack_channel:   '#support-tickets',
-    whatsapp_token:  '',
-    whatsapp_from:   '',
-    notify_on_new:   true,
-    notify_on_resolve: true,
-    notify_on_sla:   true,
+  const [form, setForm] = useState(DEFAULT_FORM);
+  const [testResult, setTestResult] = useState(null);
+
+  const settingsQ = useQuery({ queryKey: ['settings'], queryFn: () => settingsApi.get() });
+  useEffect(() => {
+    const data = settingsQ.data?.data;
+    if (!data) return;
+    setForm((f) => ({
+      ...f,
+      ...Object.fromEntries(
+        Object.entries(data).map(([k, v]) => [
+          k,
+          k.startsWith('notify_on_') ? truthy(v) : (v ?? ''),
+        ]),
+      ),
+    }));
+  }, [settingsQ.data]);
+
+  const save = useMutation({
+    mutationFn: () => settingsApi.save({
+      ...form,
+      notify_on_new:     truthy(form.notify_on_new),
+      notify_on_resolve: truthy(form.notify_on_resolve),
+      notify_on_sla:     truthy(form.notify_on_sla),
+    }),
+  });
+
+  const testSlack = useMutation({
+    mutationFn: () => settingsApi.testSlack(form.slack_webhook),
+    onSuccess:  (r) => setTestResult({ ok: true,  message: r?.message ?? 'Sent.' }),
+    onError:    (e) => setTestResult({ ok: false, message: e?.response?.data?.message ?? 'Failed.' }),
   });
 
   const set = (k) => (e) => {
     const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     setForm((f) => ({ ...f, [k]: v }));
-    setSaved(false);
+    save.reset();
   };
 
   const logout = async () => {
@@ -32,9 +66,7 @@ export default function Settings() {
 
   const onSave = (e) => {
     e.preventDefault();
-    // In production this would POST /api/settings. For now we just flash confirmation.
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2200);
+    save.mutate();
   };
 
   return (
@@ -59,9 +91,28 @@ export default function Settings() {
 
         <Section icon={Slack} title="Slack" subtitle="Push alerts to your ops channel when new tickets land.">
           <Grid>
-            <Input span label="Webhook URL" value={form.slack_webhook} onChange={set('slack_webhook')} />
+            <Input span label="Webhook URL" value={form.slack_webhook} onChange={set('slack_webhook')} placeholder="https://hooks.slack.com/services/…" />
             <Input label="Channel" value={form.slack_channel} onChange={set('slack_channel')} />
           </Grid>
+          <div className="mt-3 flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => { setTestResult(null); testSlack.mutate(); }}
+              disabled={testSlack.isPending}
+              className="btn-secondary text-xs py-1.5 px-3 disabled:opacity-50"
+            >
+              <Send size={13} /> {testSlack.isPending ? 'Sending…' : 'Send test message'}
+            </button>
+            {testResult && (
+              <span className={`text-xs inline-flex items-center gap-1 ${testResult.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+                {testResult.ok ? <Check size={12} /> : <AlertCircle size={12} />}
+                {testResult.message}
+              </span>
+            )}
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">
+            Saves to the database — no .env redeploy needed. The test button posts a real message to the channel using whatever URL is currently in the field.
+          </p>
         </Section>
 
         <Section icon={MessageSquare} title="WhatsApp Business" subtitle="Credentials for automated customer messaging.">
@@ -88,7 +139,7 @@ export default function Settings() {
         </Section>
 
         <div className="flex items-center justify-end gap-3">
-          {saved && (
+          {save.isSuccess && (
             <motion.span
               initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }}
               className="text-sm text-emerald-600 font-medium"
@@ -96,8 +147,11 @@ export default function Settings() {
               ✓ Saved
             </motion.span>
           )}
-          <button type="submit" className="btn-primary">
-            <Save size={16} /> Save changes
+          {save.isError && (
+            <span className="text-sm text-red-600">{save.error?.response?.data?.message ?? 'Save failed.'}</span>
+          )}
+          <button type="submit" className="btn-primary" disabled={save.isPending}>
+            <Save size={16} /> {save.isPending ? 'Saving…' : 'Save changes'}
           </button>
         </div>
       </form>

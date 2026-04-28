@@ -1,5 +1,6 @@
 import { Routes, Route } from 'react-router-dom';
 import AuthGate from './components/AuthGate';
+import ChatWatcher from './components/ChatWatcher';
 import NewTicketWatcher from './components/NewTicketWatcher';
 import Sidebar from './components/Sidebar';
 import Dashboard from './pages/Dashboard';
@@ -17,6 +18,7 @@ export default function App() {
   return (
     <AuthGate>
       <NewTicketWatcher />
+      <ChatWatcher />
       <div className="min-h-screen flex bg-slate-50">
         <Sidebar />
         <main className="flex-1 min-w-0">
