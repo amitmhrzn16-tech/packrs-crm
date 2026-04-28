@@ -68,6 +68,12 @@ export const todosApi = {
   report: ()              => api.get('/todos/report').then((r) => r.data),
 };
 
+export const settingsApi = {
+  get:   ()        => api.get('/settings').then((r) => r.data),
+  save:  (payload) => api.patch('/settings', payload).then((r) => r.data),
+  testSlack: (webhookUrl) => api.post('/settings/slack/test', webhookUrl ? { webhook_url: webhookUrl } : {}).then((r) => r.data),
+};
+
 export const ratesApi = {
   list:      (params = {}) => api.get('/delivery-rates', { params }).then((r) => r.data),
   locations: ()            => api.get('/delivery-rates/locations').then((r) => r.data),

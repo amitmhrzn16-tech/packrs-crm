@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\DeliveryRateController;
 use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\TicketStatusController;
@@ -102,6 +103,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('ticket-statuses/{status}',     [TicketStatusController::class, 'destroy']);
 
     // Roles & permissions
+    // App-wide settings (slack webhook etc.)
+    Route::get('settings',         [SettingsController::class, 'index']);
+    Route::patch('settings',       [SettingsController::class, 'update']);
+    Route::post('settings/slack/test', [SettingsController::class, 'testSlack']);
+
     Route::get('roles',           [RoleController::class, 'index']);
     Route::post('roles',          [RoleController::class, 'store']);
     Route::patch('roles/{role}',  [RoleController::class, 'update']);
