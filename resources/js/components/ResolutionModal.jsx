@@ -87,7 +87,7 @@ export default function ResolutionModal({ ticket, open, onClose, onResolved }) {
               <button onClick={onClose} className="btn-secondary">Cancel</button>
               <button
                 onClick={() => resolve.mutate()}
-                disabled={!rootCause || notes.length < 5 || resolve.isPending}
+                disabled={!rootCause || resolve.isPending}
                 className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {resolve.isPending ? 'Resolving…' : 'Close ticket'}

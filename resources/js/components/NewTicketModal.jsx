@@ -39,6 +39,10 @@ export default function NewTicketModal({ open, onClose }) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tickets'] });
       qc.invalidateQueries({ queryKey: ['analytics'] });
+      // Wake the new-ticket watcher so the ping fires immediately even on the
+      // browser that just created the ticket (otherwise the alert would wait
+      // for the next 15s poll).
+      qc.invalidateQueries({ queryKey: ['ticket-watcher'] });
       setForm(EMPTY);
       onClose?.();
     },
