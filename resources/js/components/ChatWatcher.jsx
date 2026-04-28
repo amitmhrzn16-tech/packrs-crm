@@ -23,7 +23,8 @@ export default function ChatWatcher() {
     queryKey: ['chat-watcher'],
     queryFn:  chatApi.channels,
     enabled,
-    refetchInterval: 15_000,
+    refetchInterval: 5_000,            // chat sound within ~5s
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     staleTime: 0,
   });
@@ -32,7 +33,8 @@ export default function ChatWatcher() {
     queryKey: ['notifications'],
     queryFn:  notificationsApi.list,
     enabled,
-    refetchInterval: 30_000,
+    refetchInterval: 5_000,            // mention sound within ~5s
+    refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
   });
 
@@ -79,6 +81,10 @@ export default function ChatWatcher() {
       const t = newestUnread.type ?? '';
       if (t.includes('mentioned')) {
         playMentionBeep();
+      } else if (t === 'chat.message' && !onChatPage) {
+        // Belt-and-braces: ensure the chat sound plays even if the per-channel
+        // unread_count diff didn't fire (e.g. caches out of sync).
+        playChatBlip();
       }
     } else if (items[0] && items[0].id > seenNotifIdRef.current) {
       seenNotifIdRef.current = items[0].id;

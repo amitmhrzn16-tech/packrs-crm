@@ -59,7 +59,8 @@ export default function NotificationBell() {
   const click = (n) => {
     if (!n.read_at) readOne.mutate(n.id);
     setOpen(false);
-    if (n.url) navigate(normalizeNotificationUrl(n.url));
+    const dest = resolveNotificationDestination(n);
+    if (dest) navigate(dest);
   };
 
   return (
@@ -141,13 +142,22 @@ export default function NotificationBell() {
   );
 }
 
-// Older notifications point at `/tickets?focus={id}` from before tickets had
-// their own page. Rewrite those to `/tickets/{id}` on click so they actually open.
-function normalizeNotificationUrl(url) {
-  if (!url) return url;
-  const m = url.match(/^\/tickets\?(?:[^#]*&)?focus=(\d+)/);
-  if (m) return `/tickets/${m[1]}`;
-  return url;
+// Resolve the best in-app route for a notification. Tries url first (with
+// legacy /tickets?focus= rewrite), then falls back to target_type/target_id
+// so notifications with a missing or stale url still open the right thing.
+function resolveNotificationDestination(n) {
+  // Prefer the row's target_type — it's authoritative.
+  if (n.target_type === 'ticket' && n.target_id) {
+    return `/tickets/${n.target_id}`;
+  }
+
+  if (n.url) {
+    // Legacy /tickets?focus=42 → /tickets/42
+    const m = n.url.match(/^\/tickets\?(?:[^#]*&)?focus=(\d+)/);
+    if (m) return `/tickets/${m[1]}`;
+    return n.url;
+  }
+  return null;
 }
 
 function relativeTime(iso) {

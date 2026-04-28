@@ -1,167 +1,234 @@
-// Lazy-init shared AudioContext. Browsers require a prior user gesture before
-// audio can play; we wire up a one-shot listener on the first pointerdown /
-// keydown that creates and resumes the context, so by the time a real beep
-// is needed the context is already running.
-let ctx;
-let armed = false;
+// Notification audio.
+//
+// The trick to making background-poll audio actually play in modern browsers:
+// you can't just call `new Audio(url).play()` from a polling timer — Chrome
+// rejects with NotAllowedError because there's no user-gesture chain. The
+// reliable fix is:
+//
+//   1. On the first user interaction, pre-create one HTMLAudioElement per
+//      sound variant and call play() + pause() during that gesture. Once
+//      "unlocked" inside a gesture, that exact element can be re-played from
+//      any context (timer, message handler, etc.).
+//
+//   2. Cache those pre-loaded elements and reuse them.
+//
+// We still synthesise the audio in-memory (WAV blob) so no asset ships.
+//
+// Set DEBUG_AUDIO=1 in localStorage to log every step to the console.
 
-function ensureCtx() {
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    try {
-      ctx = new AC();
-    } catch {
-      return null;
-    }
-  }
-  return ctx;
+const TONES = {
+  'new-ticket': {
+    duration: 0.34,
+    schedule: [
+      { freq: 880,  start: 0.00, dur: 0.18 },
+      { freq: 1320, start: 0.13, dur: 0.18 },
+    ],
+  },
+  'chat': {
+    duration: 0.18,
+    schedule: [
+      { freq: 660, start: 0.00, dur: 0.16 },
+    ],
+  },
+  'mention': {
+    duration: 0.40,
+    schedule: [
+      { freq: 784,  start: 0.00, dur: 0.16 },
+      { freq: 988,  start: 0.10, dur: 0.16 },
+      { freq: 1175, start: 0.20, dur: 0.16 },
+    ],
+  },
+};
+
+let unlocked = false;
+const audioElements = {};   // key → HTMLAudioElement (pre-armed)
+const blobUrls     = {};    // key → blob URL
+
+function debug(...args) {
+  try { if (localStorage.getItem('DEBUG_AUDIO') === '1') console.log('[audio]', ...args); } catch {}
 }
 
-function arm() {
-  const c = ensureCtx();
-  if (c && c.state === 'suspended') {
-    c.resume().catch(() => {});
+// ---------------------------------------------------------------------------
+// WAV synthesis (PCM 16-bit mono).
+// ---------------------------------------------------------------------------
+
+function buildWavBlob(spec) {
+  const sampleRate = 22050;
+  const numSamples = Math.ceil(spec.duration * sampleRate);
+  const samples    = new Float32Array(numSamples);
+
+  for (const t of spec.schedule) {
+    const startIdx = Math.floor(t.start * sampleRate);
+    const lenIdx   = Math.floor(t.dur * sampleRate);
+    for (let i = 0; i < lenIdx && startIdx + i < numSamples; i++) {
+      const env = Math.min(1, i / 200) * Math.max(0, 1 - (i - 200) / Math.max(1, lenIdx - 200));
+      samples[startIdx + i] += 0.4 * env * Math.sin(2 * Math.PI * t.freq * (i / sampleRate));
+    }
   }
-  armed = true;
+
+  const buffer = new ArrayBuffer(44 + numSamples * 2);
+  const view   = new DataView(buffer);
+  // RIFF header
+  writeStr(view, 0, 'RIFF');
+  view.setUint32(4, 36 + numSamples * 2, true);
+  writeStr(view, 8, 'WAVE');
+  writeStr(view, 12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(view, 36, 'data');
+  view.setUint32(40, numSamples * 2, true);
+
+  let off = 44;
+  for (let i = 0; i < numSamples; i++) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(off, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    off += 2;
+  }
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function writeStr(view, offset, str) {
+  for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+}
+
+function getUrl(key) {
+  if (blobUrls[key]) return blobUrls[key];
+  try {
+    blobUrls[key] = URL.createObjectURL(buildWavBlob(TONES[key]));
+    return blobUrls[key];
+  } catch (e) {
+    debug('blob build failed', e);
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Unlock — runs inside the first user gesture. play()+immediate pause() on
+// each preloaded element silently primes them so future timer-driven play()
+// calls succeed.
+// ---------------------------------------------------------------------------
+
+function unlock() {
+  if (unlocked) return;
+  if (typeof window === 'undefined') return;
+  unlocked = true;
+
+  for (const key of Object.keys(TONES)) {
+    const url = getUrl(key);
+    if (!url) continue;
+    const a = new Audio(url);
+    a.preload = 'auto';
+    a.volume  = 0;
+    audioElements[key] = a;
+
+    // Tickle play() inside the gesture. Promise rejection is fine — we just
+    // need the element to be associated with the gesture so future plays work.
+    const p = a.play();
+    if (p && p.then) {
+      p.then(() => {
+        a.pause();
+        a.currentTime = 0;
+        a.volume = 0.7;
+        debug('unlocked', key);
+      }).catch((err) => {
+        // Some browsers reject silently when we play with volume=0 — that's
+        // fine, the element is still "associated" with the gesture.
+        a.volume = 0.7;
+        debug('unlock play() rejected', key, err?.name);
+      });
+    } else {
+      a.volume = 0.7;
+    }
+  }
 }
 
 if (typeof window !== 'undefined') {
-  const onFirstGesture = () => {
-    arm();
-    window.removeEventListener('pointerdown', onFirstGesture, true);
-    window.removeEventListener('keydown',     onFirstGesture, true);
-    window.removeEventListener('touchstart',  onFirstGesture, true);
+  const onGesture = () => {
+    unlock();
+    window.removeEventListener('pointerdown', onGesture, true);
+    window.removeEventListener('keydown',     onGesture, true);
+    window.removeEventListener('touchstart',  onGesture, true);
+    window.removeEventListener('click',       onGesture, true);
   };
-  window.addEventListener('pointerdown', onFirstGesture, true);
-  window.addEventListener('keydown',     onFirstGesture, true);
-  window.addEventListener('touchstart',  onFirstGesture, true);
+  window.addEventListener('pointerdown', onGesture, true);
+  window.addEventListener('keydown',     onGesture, true);
+  window.addEventListener('touchstart',  onGesture, true);
+  window.addEventListener('click',       onGesture, true);
 }
 
-function getCtx() {
-  const c = ensureCtx();
-  if (!c) return null;
-  if (c.state === 'suspended') {
-    // Best-effort resume — succeeds inside event handlers but may throw if
-    // we got here from a polling timer with no recent user interaction.
-    c.resume().catch(() => {});
-  }
-  return c;
-}
+// ---------------------------------------------------------------------------
+// Play one of the unlocked elements.
+// ---------------------------------------------------------------------------
 
-/**
- * Two-tone "ping" used when a new ticket is created.
- * Total length ~340ms. Pass `{ force: true }` to bypass the mute flag for
- * a test play.
- */
-export function playNewTicketBeep({ force = false } = {}) {
+function playKey(key) {
   if (typeof window === 'undefined') return;
-  if (!force && localStorage.getItem('packrs_mute') === '1') return;
 
-  const c = getCtx();
-  if (!c) return;
-  const now = c.currentTime;
+  // Lazy-create if we somehow missed unlocking.
+  let a = audioElements[key];
+  if (!a) {
+    const url = getUrl(key);
+    if (!url) { debug('no url for', key); return; }
+    a = new Audio(url);
+    a.preload = 'auto';
+    a.volume = 0.7;
+    audioElements[key] = a;
+  }
 
-  const schedule = (freq, offset, duration = 0.18) => {
-    const osc  = c.createOscillator();
-    const gain = c.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now + offset);
-    gain.gain.setValueAtTime(0.0001, now + offset);
-    gain.gain.exponentialRampToValueAtTime(0.20, now + offset + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
-    osc.connect(gain).connect(c.destination);
-    osc.start(now + offset);
-    osc.stop(now + offset + duration + 0.02);
-  };
+  try {
+    a.currentTime = 0;
+    const p = a.play();
+    if (p && p.catch) p.catch((err) => debug('play rejected', key, err?.name));
+    debug('play', key);
+  } catch (e) {
+    debug('play threw', key, e);
+  }
+}
 
-  schedule(880,  0);    // A5
-  schedule(1320, 0.13); // E6
+// ---------------------------------------------------------------------------
+// Public API
+// ---------------------------------------------------------------------------
+
+export function playNewTicketBeep({ force = false } = {}) {
+  if (!force && isMuted()) return;
+  playKey('new-ticket');
+}
+export function playChatBlip({ force = false } = {}) {
+  if (!force && isMuted()) return;
+  playKey('chat');
+}
+export function playMentionBeep({ force = false } = {}) {
+  if (!force && isMuted()) return;
+  playKey('mention');
 }
 
 export function isMuted() {
   return typeof window !== 'undefined' && localStorage.getItem('packrs_mute') === '1';
 }
-
 export function setMuted(muted) {
   if (typeof window === 'undefined') return;
   if (muted) localStorage.setItem('packrs_mute', '1');
   else       localStorage.removeItem('packrs_mute');
 }
 
-// Repeats playNewTicketBeep() every `intervalMs` until stopNewTicketLoop()
-// is called. Idempotent — calling startNewTicketLoop() again while one is
-// already running does nothing.
-let loopTimer = null;
+// ---------------------------------------------------------------------------
+// New-ticket loop
+// ---------------------------------------------------------------------------
 
+let loopTimer = null;
 export function startNewTicketLoop(intervalMs = 2500) {
-  if (loopTimer) return;          // already running
-  playNewTicketBeep();             // play immediately
+  if (loopTimer) return;
+  playNewTicketBeep();
   loopTimer = setInterval(() => {
-    if (isMuted()) {
-      stopNewTicketLoop();
-      return;
-    }
+    if (isMuted()) { stopNewTicketLoop(); return; }
     playNewTicketBeep();
   }, intervalMs);
 }
-
 export function stopNewTicketLoop() {
-  if (loopTimer) {
-    clearInterval(loopTimer);
-    loopTimer = null;
-  }
+  if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
 }
-
-export function isLoopRunning() {
-  return loopTimer !== null;
-}
-
-/**
- * Soft single-note "blip" for plain new chat messages. Lower pitch and shorter
- * than the new-ticket ping so it's noticeable without being alarming.
- */
-export function playChatBlip({ force = false } = {}) {
-  if (typeof window === 'undefined') return;
-  if (!force && localStorage.getItem('packrs_mute') === '1') return;
-  const c = getCtx();
-  if (!c) return;
-  const now = c.currentTime;
-
-  const osc  = c.createOscillator();
-  const gain = c.createGain();
-  osc.type = 'sine';
-  osc.frequency.setValueAtTime(660, now); // E5
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
-  osc.connect(gain).connect(c.destination);
-  osc.start(now);
-  osc.stop(now + 0.18);
-}
-
-/**
- * Triple-note "mention" alert — three quick rising pings to grab attention
- * when someone @-tags the current user.
- */
-export function playMentionBeep({ force = false } = {}) {
-  if (typeof window === 'undefined') return;
-  if (!force && localStorage.getItem('packrs_mute') === '1') return;
-  const c = getCtx();
-  if (!c) return;
-  const now = c.currentTime;
-
-  const tones = [[784, 0], [988, 0.10], [1175, 0.20]]; // G5 → B5 → D6
-  tones.forEach(([freq, t]) => {
-    const osc  = c.createOscillator();
-    const gain = c.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now + t);
-    gain.gain.setValueAtTime(0.0001, now + t);
-    gain.gain.exponentialRampToValueAtTime(0.22, now + t + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + t + 0.16);
-    osc.connect(gain).connect(c.destination);
-    osc.start(now + t);
-    osc.stop(now + t + 0.18);
-  });
-}
+export function isLoopRunning() { return loopTimer !== null; }
