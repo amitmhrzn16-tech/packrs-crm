@@ -62,7 +62,12 @@ class User extends Authenticatable
 
     public function isAdmin(): bool
     {
-        return $this->role === 'admin';
+        if ($this->role === 'admin') {
+            return true;
+        }
+
+        $role = $this->resolveRoleWithPermissions();
+        return $role?->name === 'admin';
     }
 
     public function canManageTickets(): bool
@@ -75,7 +80,7 @@ class User extends Authenticatable
         if ($this->isAdmin()) {
             return true;
         }
-        $role = $this->customRole()->with('permissions')->first();
+        $role = $this->resolveRoleWithPermissions();
         if (!$role) {
             return false;
         }
@@ -87,7 +92,24 @@ class User extends Authenticatable
         if ($this->isAdmin()) {
             return Permission::pluck('key')->all();
         }
-        $role = $this->customRole()->with('permissions')->first();
+        $role = $this->resolveRoleWithPermissions();
         return $role ? $role->permissions->pluck('key')->all() : [];
+    }
+
+    private function resolveRoleWithPermissions(): ?Role
+    {
+        if (!$this->role_id) {
+            return null;
+        }
+
+        if ($this->relationLoaded('customRole')) {
+            $role = $this->getRelation('customRole');
+            if ($role && !$role->relationLoaded('permissions')) {
+                $role->load('permissions');
+            }
+            return $role;
+        }
+
+        return $this->customRole()->with('permissions')->first();
     }
 }
