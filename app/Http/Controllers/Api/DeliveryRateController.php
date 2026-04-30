@@ -15,8 +15,22 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DeliveryRateController extends Controller
 {
+    private function authorizeView(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->isAdmin() || $user->hasPermission('rates.view')), 403);
+    }
+
+    private function authorizeManage(Request $request): void
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->isAdmin() || $user->hasPermission('rates.manage')), 403);
+    }
+
     public function index(Request $request): JsonResponse
     {
+        $this->authorizeView($request);
+
         $query = DeliveryRate::query()->orderBy('to_location')->orderBy('service_type');
 
         if ($svc = $request->query('service_type')) {
@@ -34,6 +48,8 @@ class DeliveryRateController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $data = $this->validatePayload($request);
         $rate = DeliveryRate::create($data);
         return response()->json(['data' => $rate], 201);
@@ -41,19 +57,25 @@ class DeliveryRateController extends Controller
 
     public function update(Request $request, DeliveryRate $rate): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $data = $this->validatePayload($request, partial: true);
         $rate->update($data);
         return response()->json(['data' => $rate->fresh()]);
     }
 
-    public function destroy(DeliveryRate $rate): JsonResponse
+    public function destroy(Request $request, DeliveryRate $rate): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $rate->delete();
         return response()->json(['data' => true]);
     }
 
     public function calculate(Request $request): JsonResponse
     {
+        $this->authorizeView($request);
+
         $data = $request->validate([
             'rate_id'      => ['nullable', 'integer', 'exists:delivery_rates,id'],
             'to_location'  => ['nullable', 'string'],
@@ -83,8 +105,10 @@ class DeliveryRateController extends Controller
         ]);
     }
 
-    public function locations(): JsonResponse
+    public function locations(Request $request): JsonResponse
     {
+        $this->authorizeView($request);
+
         return response()->json([
             'from' => DeliveryRate::query()->select('from_location')->distinct()->orderBy('from_location')->pluck('from_location'),
             'to'   => DeliveryRate::query()
@@ -99,6 +123,8 @@ class DeliveryRateController extends Controller
 
     public function bulkUpload(Request $request): JsonResponse
     {
+        $this->authorizeManage($request);
+
         $request->validate([
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:10240'],
             'mode' => ['nullable', Rule::in(['upsert', 'append', 'replace'])],
@@ -210,8 +236,10 @@ class DeliveryRateController extends Controller
         ]);
     }
 
-    public function template(): StreamedResponse
+    public function template(Request $request): StreamedResponse
     {
+        $this->authorizeManage($request);
+
         $spreadsheet = new Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
         $sheet->setTitle('Delivery rates');

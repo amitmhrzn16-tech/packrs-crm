@@ -22,6 +22,8 @@ class RolesPermissionsSeeder extends Seeder
             ['key' => 'todos.view',      'module' => 'todos',      'label' => 'View own to-do list'],
             ['key' => 'todos.manage',    'module' => 'todos',      'label' => 'Assign to-dos to users'],
             ['key' => 'todos.report',    'module' => 'todos',      'label' => 'View to-do completion report'],
+            ['key' => 'rates.view',      'module' => 'rates',      'label' => 'View rate calculator'],
+            ['key' => 'rates.manage',    'module' => 'rates',      'label' => 'Create / edit / bulk-upload delivery rates'],
             ['key' => 'settings.view',   'module' => 'settings',   'label' => 'View settings'],
             ['key' => 'settings.manage', 'module' => 'settings',   'label' => 'Manage settings and roles'],
         ];
@@ -45,6 +47,7 @@ class RolesPermissionsSeeder extends Seeder
                     'dashboard.view', 'tickets.view', 'tickets.manage',
                     'vendors.view', 'vendors.manage', 'analytics.view',
                     'team.view', 'todos.view', 'todos.manage', 'todos.report',
+                    'rates.view', 'rates.manage',
                 ],
             ],
             'agent' => [
@@ -54,6 +57,7 @@ class RolesPermissionsSeeder extends Seeder
                 'permissions' => [
                     'dashboard.view', 'tickets.view', 'tickets.manage',
                     'vendors.view', 'todos.view',
+                    'rates.view',
                 ],
             ],
             'rider' => [

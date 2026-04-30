@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calculator, MapPin, Plus, Trash2, Pencil, Check, X, Save, Upload, FileDown, AlertCircle, Phone, ChevronDown } from 'lucide-react';
-import { ratesApi } from '../lib/api';
+import { authApi, ratesApi } from '../lib/api';
 import PageHeader from '../components/PageHeader';
 
 const SERVICE_TYPES = [
@@ -21,20 +21,27 @@ const SERVICE_LABEL = Object.fromEntries(SERVICE_TYPES.map((s) => [s.value, s.la
 const MODE_LABEL    = Object.fromEntries(MODES.map((m) => [m.value, m.label]));
 
 export default function RateCalculator() {
+  const me = useQuery({ queryKey: ['me'], queryFn: () => authApi.me(), retry: false });
+  const canManage = me.data?.permissions?.includes('rates.manage') ?? false;
+
   return (
     <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
       <PageHeader
         title="Rate calculator"
-        subtitle="Calculate delivery prices and manage per-location rates."
+        subtitle={canManage
+          ? 'Calculate delivery prices and manage per-location rates.'
+          : 'Calculate delivery prices.'}
         showFilters={false}
       />
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
+      <div className={`grid grid-cols-1 ${canManage ? 'lg:grid-cols-3' : ''} gap-6`}>
+        <div className={canManage ? 'lg:col-span-1' : ''}>
           <CalculatorCard />
         </div>
-        <div className="lg:col-span-2">
-          <RatesManager />
-        </div>
+        {canManage && (
+          <div className="lg:col-span-2">
+            <RatesManager />
+          </div>
+        )}
       </div>
     </div>
   );
