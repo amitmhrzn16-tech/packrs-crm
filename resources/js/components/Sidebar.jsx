@@ -43,9 +43,9 @@ export default function Sidebar() {
       <nav className="flex-1 p-3 space-y-1">
         {NAV.filter(({ perm }) => {
           if (!perm) return true;
-          const perms = me.data?.permissions;
-          if (!perms) return true; // show everything until /me responds
-          return perms.includes(perm);
+          if (!me.data) return true; // show everything until /me responds
+          if (me.data.is_admin || me.data.role === 'admin') return true;
+          return (me.data.permissions ?? []).includes(perm);
         }).map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
