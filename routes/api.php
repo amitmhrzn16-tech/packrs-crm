@@ -43,6 +43,7 @@ Route::middleware('auth:sanctum')->group(function () {
             'role'        => $u->role,
             'role_id'     => $u->role_id,
             'phone'       => $u->phone,
+            'is_admin'    => $u->isAdmin(),
             'permissions' => $u->permissionKeys(),
         ];
     });
