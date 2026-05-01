@@ -98,18 +98,21 @@ class User extends Authenticatable
 
     private function resolveRoleWithPermissions(): ?Role
     {
-        if (!$this->role_id) {
-            return null;
-        }
-
-        if ($this->relationLoaded('customRole')) {
-            $role = $this->getRelation('customRole');
-            if ($role && !$role->relationLoaded('permissions')) {
-                $role->load('permissions');
+        if ($this->role_id) {
+            if ($this->relationLoaded('customRole')) {
+                $role = $this->getRelation('customRole');
+                if ($role && !$role->relationLoaded('permissions')) {
+                    $role->load('permissions');
+                }
+                return $role;
             }
-            return $role;
+            return $this->customRole()->with('permissions')->first();
         }
 
-        return $this->customRole()->with('permissions')->first();
+        if ($this->role) {
+            return Role::with('permissions')->where('name', $this->role)->first();
+        }
+
+        return null;
     }
 }
