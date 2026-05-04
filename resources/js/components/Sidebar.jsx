@@ -14,7 +14,7 @@ const NAV = [
   { to: '/analytics',    label: 'Analytics',   icon: BarChart3,         perm: 'analytics.view' },
   { to: '/team',         label: 'Team',        icon: Users,             perm: 'team.view' },
   { to: '/chat',         label: 'Team chat',   icon: MessageSquare,     perm: 'dashboard.view' },
-  { to: '/todos',        label: 'To-dos',      icon: ListTodo,          perm: 'todos.manage' },
+  { to: '/todos',        label: 'To-dos',      icon: ListTodo,          perm: 'dashboard.view' },
   { to: '/rates',        label: 'Rate calculator', icon: Calculator,    perm: 'rates.view' },
   { to: '/settings',     label: 'Settings',    icon: Settings,          perm: 'settings.view' },
 ];
