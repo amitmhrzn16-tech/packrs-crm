@@ -5,19 +5,23 @@ import { ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, Inbo
 import { authApi, ticketsApi } from '../lib/api';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
+const PAGE_SIZES = [25, 50, 75, 100];
+
 export default function TicketBoard({ onSelect, filters = {}, embedded = false, onNewTicket }) {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(25);
   const [selectedIds, setSelectedIds] = useState(() => new Set());
 
   useEffect(() => { setPage(1); setSelectedIds(new Set()); }, [JSON.stringify(filters)]);
+  useEffect(() => { setPage(1); }, [perPage]);
 
   const me = useQuery({ queryKey: ['me'], queryFn: () => authApi.me(), retry: false });
   const canBulkDelete = me.data?.permissions?.includes('tickets.bulk_delete');
 
   const { data, isLoading, isError } = useQuery({
-    queryKey: ['tickets', filters, page],
-    queryFn: () => ticketsApi.list({ ...filters, page }),
+    queryKey: ['tickets', filters, page, perPage],
+    queryFn: () => ticketsApi.list({ ...filters, page, per_page: perPage }),
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,           // auto-refresh every minute
     refetchIntervalInBackground: false, // pause polling on hidden tabs
@@ -261,9 +265,22 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
         ))}
       </ul>
 
-      {lastPage > 1 && (
-        <div className="flex items-center justify-between px-6 py-3 border-t border-slate-100 text-xs text-slate-500">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-6 py-3 border-t border-slate-100 text-xs text-slate-500">
+        <div className="flex items-center gap-2">
           <span>Page {currentPage} of {lastPage}</span>
+          <span className="text-slate-300">·</span>
+          <label className="inline-flex items-center gap-1.5">
+            <span>Rows:</span>
+            <select
+              value={perPage}
+              onChange={(e) => setPerPage(Number(e.target.value))}
+              className="py-1 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        </div>
+        {lastPage > 1 && (
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -282,8 +299,8 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
               Next <ChevronRight size={14} />
             </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }

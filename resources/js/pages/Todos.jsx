@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ListTodo, Plus, X, Trash2, BarChart3, Filter, CheckCircle2, Clock, AlertTriangle, Users } from 'lucide-react';
-import { todosApi, usersApi } from '../lib/api';
+import { ListTodo, Plus, X, Trash2, BarChart3, Filter, CheckCircle2, Clock, AlertTriangle, Users, ChevronLeft, ChevronRight } from 'lucide-react';
+import { authApi, todosApi, usersApi } from '../lib/api';
+import TodoList from '../components/TodoList';
+
+const PAGE_SIZES = [25, 50, 75, 100];
 
 const STATUS_TONES = {
   pending:     'bg-amber-50 text-amber-700 ring-amber-100',
@@ -21,20 +24,34 @@ export default function Todos() {
   const [modalOpen, setModal]   = useState(false);
   const [filterUser, setUserF]  = useState('');
   const [filterStatus, setStF]  = useState('');
+  const [pageSize, setPageSize] = useState(25);
+  const [page, setPage]         = useState(1);
   const qc = useQueryClient();
 
-  const usersQ = useQuery({ queryKey: ['users'], queryFn: () => usersApi.list() });
+  const meQ = useQuery({ queryKey: ['me'], queryFn: () => authApi.me(), retry: false });
+  const canManage = !!meQ.data && (
+    meQ.data.is_admin ||
+    meQ.data.role === 'admin' ||
+    (meQ.data.permissions ?? []).includes('todos.manage')
+  );
+
+  const usersQ = useQuery({
+    queryKey: ['users'],
+    queryFn:  () => usersApi.list(),
+    enabled:  canManage,
+  });
   const listQ  = useQuery({
     queryKey: ['todos', 'admin', filterUser, filterStatus],
     queryFn:  () => todosApi.list({
       ...(filterUser && { user_id: filterUser }),
       ...(filterStatus && { status: filterStatus }),
     }),
+    enabled:  canManage,
   });
   const reportQ = useQuery({
     queryKey: ['todos', 'report'],
     queryFn:  todosApi.report,
-    enabled:  tab === 'report',
+    enabled:  canManage && tab === 'report',
   });
 
   const del = useMutation({
@@ -42,8 +59,29 @@ export default function Todos() {
     onSuccess:  () => qc.invalidateQueries({ queryKey: ['todos'] }),
   });
 
-  const users = usersQ.data?.data ?? [];
-  const todos = listQ.data?.data ?? [];
+  const users     = usersQ.data?.data ?? [];
+  const allTodos  = listQ.data?.data ?? [];
+  const total      = allTodos.length;
+  const lastPage   = Math.max(1, Math.ceil(total / pageSize));
+  const safePage   = Math.min(page, lastPage);
+  const sliceStart = (safePage - 1) * pageSize;
+  const todos      = allTodos.slice(sliceStart, sliceStart + pageSize);
+  const fromIdx    = total === 0 ? 0 : sliceStart + 1;
+  const toIdx      = sliceStart + todos.length;
+
+  useEffect(() => { setPage(1); }, [filterUser, filterStatus, pageSize]);
+
+  if (meQ.isSuccess && !canManage) {
+    return (
+      <div className="p-6 lg:p-8 max-w-[800px] mx-auto space-y-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">My to-dos</h1>
+          <p className="text-sm text-slate-500">Tasks assigned to you and pending tickets you own.</p>
+        </div>
+        <TodoList />
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
@@ -130,6 +168,46 @@ export default function Todos() {
               </tbody>
             </table>
           </div>
+
+          {total > 0 && (
+            <div className="card px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
+              <div className="flex items-center gap-2">
+                <span>Showing {fromIdx}–{toIdx} of {total}</span>
+                <span className="text-slate-300">·</span>
+                <label className="inline-flex items-center gap-1.5">
+                  <span className="text-slate-500">Rows:</span>
+                  <select
+                    value={pageSize}
+                    onChange={(e) => setPageSize(Number(e.target.value))}
+                    className="py-1 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  >
+                    {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+                  </select>
+                </label>
+              </div>
+              <div className="flex items-center gap-2">
+                <span>Page {safePage} of {lastPage}</span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ChevronLeft size={14} /> Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+                    disabled={safePage >= lastPage}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    Next <ChevronRight size={14} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

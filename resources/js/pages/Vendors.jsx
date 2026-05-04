@@ -1,11 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Plus, X, Upload, Search, Building2, User as UserIcon, Mail, Phone, MapPin, Download,
-  Pencil, Trash2,
+  Pencil, Trash2, ChevronLeft, ChevronRight, ArrowUpDown, Ticket as TicketIcon,
 } from 'lucide-react';
-import { vendorsApi } from '../lib/api';
+import { ticketsApi, vendorsApi } from '../lib/api';
+import { StatusBadge, PriorityBadge } from '../components/StatusBadge';
+
+const PAGE_SIZES = [25, 50, 75, 100];
+
+const SORT_OPTIONS = [
+  { id: 'name',          label: 'Name (A–Z)' },
+  { id: 'tickets_desc',  label: 'Most tickets' },
+  { id: 'tickets_asc',   label: 'Fewest tickets' },
+];
 
 const TYPE_TONES = {
   vendor: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
@@ -15,9 +24,13 @@ const TYPE_TONES = {
 export default function Vendors() {
   const [type, setType]     = useState('');
   const [query, setQuery]   = useState('');
+  const [sort, setSort]     = useState('name');
+  const [pageSize, setPageSize] = useState(25);
+  const [page, setPage]     = useState(1);
   const [modal, setModal]   = useState({ open: false, vendor: null });
   const [importOpen, setImportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  const [ticketsFor, setTicketsFor] = useState(null);
   const qc = useQueryClient();
 
   const remove = useMutation({
@@ -36,7 +49,29 @@ export default function Vendors() {
     }),
   });
 
-  const vendors = data?.data ?? [];
+  const vendorsAll = data?.data ?? [];
+
+  const sortedVendors = useMemo(() => {
+    const list = [...vendorsAll];
+    if (sort === 'tickets_desc') {
+      list.sort((a, b) => (b.tickets_count ?? 0) - (a.tickets_count ?? 0));
+    } else if (sort === 'tickets_asc') {
+      list.sort((a, b) => (a.tickets_count ?? 0) - (b.tickets_count ?? 0));
+    } else {
+      list.sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''));
+    }
+    return list;
+  }, [vendorsAll, sort]);
+
+  const total      = sortedVendors.length;
+  const lastPage   = Math.max(1, Math.ceil(total / pageSize));
+  const safePage   = Math.min(page, lastPage);
+  const sliceStart = (safePage - 1) * pageSize;
+  const vendors    = sortedVendors.slice(sliceStart, sliceStart + pageSize);
+  const fromIdx    = total === 0 ? 0 : sliceStart + 1;
+  const toIdx      = sliceStart + vendors.length;
+
+  useEffect(() => { setPage(1); }, [type, query, sort, pageSize]);
 
   return (
     <div className="p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
@@ -62,6 +97,18 @@ export default function Vendors() {
             <option value="vendor">Vendors</option>
             <option value="client">Clients</option>
           </select>
+          <div className="relative">
+            <ArrowUpDown size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <select
+              value={sort} onChange={(e) => setSort(e.target.value)}
+              className="py-2 pl-7 pr-8 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              title="Sort by"
+            >
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.id} value={o.id}>{o.label}</option>
+              ))}
+            </select>
+          </div>
           <button onClick={() => setImportOpen(true)} className="btn-secondary">
             <Upload size={14} /> Bulk import
           </button>
@@ -129,14 +176,65 @@ export default function Vendors() {
                 {v.address && <div className="inline-flex items-start gap-1.5"><MapPin size={12} className="text-slate-400 mt-0.5 shrink-0" /> <span className="line-clamp-2">{v.address}</span></div>}
               </div>
 
-              <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                <span className="text-slate-500">Linked tickets</span>
-                <span className="font-semibold text-slate-900">{v.tickets_count ?? 0}</span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setTicketsFor(v)}
+                className="mt-4 pt-3 border-t border-slate-100 w-full flex items-center justify-between text-xs hover:text-emerald-700 transition-colors group/link"
+                title="View linked tickets"
+              >
+                <span className="text-slate-500 group-hover/link:text-emerald-700 inline-flex items-center gap-1.5">
+                  <TicketIcon size={12} /> Linked tickets
+                </span>
+                <span className="font-semibold text-slate-900 group-hover/link:text-emerald-700">
+                  {v.tickets_count ?? 0}
+                </span>
+              </button>
             </motion.div>
           ))}
         </div>
       )}
+
+      {!isLoading && total > 0 && (
+        <div className="card px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
+          <div className="flex items-center gap-2">
+            <span>Showing {fromIdx}–{toIdx} of {total}</span>
+            <span className="text-slate-300">·</span>
+            <label className="inline-flex items-center gap-1.5">
+              <span className="text-slate-500">Rows:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value))}
+                className="py-1 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              >
+                {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="flex items-center gap-2">
+            <span>Page {safePage} of {lastPage}</span>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={safePage <= 1}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft size={14} /> Prev
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+                disabled={safePage >= lastPage}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                Next <ChevronRight size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <LinkedTicketsModal vendor={ticketsFor} onClose={() => setTicketsFor(null)} />
 
       <VendorModal
         open={modal.open}
@@ -412,5 +510,87 @@ function Field({ label, span = false, children }) {
       <span className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">{label}</span>
       {children}
     </label>
+  );
+}
+
+/* ---------------- Linked tickets modal ---------------- */
+
+function LinkedTicketsModal({ vendor, onClose }) {
+  const open = Boolean(vendor);
+
+  const { data, isLoading, isError } = useQuery({
+    queryKey: ['vendor-tickets', vendor?.id],
+    queryFn:  () => ticketsApi.list({ vendor_id: vendor.id, per_page: 100 }),
+    enabled:  open,
+  });
+
+  const tickets = data?.data ?? [];
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+          className="fixed inset-0 z-50 grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          onClick={onClose}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
+            transition={{ type: 'spring', damping: 22, stiffness: 280 }}
+            onClick={(e) => e.stopPropagation()}
+            className="glass w-full max-w-2xl max-h-[80vh] rounded-2xl p-6 flex flex-col"
+          >
+            <div className="flex items-start justify-between mb-4 shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2 truncate">
+                  <TicketIcon size={18} className="text-emerald-500 shrink-0" />
+                  Tickets for {vendor.name}
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {isLoading ? 'Loading…' : `${tickets.length} ticket${tickets.length === 1 ? '' : 's'} linked`}
+                </p>
+              </div>
+              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
+            </div>
+
+            <div className="overflow-y-auto -mx-2 px-2 flex-1">
+              {isLoading && (
+                <div className="space-y-2">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="h-14 rounded-xl bg-slate-100 animate-pulse" />
+                  ))}
+                </div>
+              )}
+              {isError && <p className="text-sm text-red-600">Failed to load tickets.</p>}
+              {!isLoading && !isError && tickets.length === 0 && (
+                <p className="text-sm text-slate-500 italic text-center py-8">No tickets linked to this {vendor.type}.</p>
+              )}
+              {!isLoading && tickets.length > 0 && (
+                <ul className="divide-y divide-slate-100">
+                  {tickets.map((t) => (
+                    <li key={t.id} className="py-2.5 flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] text-slate-500">{t.tracking_code}</span>
+                          <PriorityBadge priority={t.priority} />
+                          <StatusBadge status={t.status} />
+                        </div>
+                        <div className="text-sm font-medium text-slate-900 truncate mt-0.5">{t.subject}</div>
+                        <div className="text-xs text-slate-500 truncate">
+                          {t.customer_name}{t.assignee?.name ? ` · ${t.assignee.name}` : ''}
+                        </div>
+                      </div>
+                      <div className="text-[11px] text-slate-400 shrink-0">
+                        {t.created_at ? new Date(t.created_at).toLocaleDateString() : ''}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
