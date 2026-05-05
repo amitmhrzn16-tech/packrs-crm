@@ -95,6 +95,8 @@ export default function Todos() {
         </button>
       </div>
 
+      <TodoList />
+
       <div className="flex items-center gap-2 border-b border-slate-200">
         <TabButton active={tab === 'list'} onClick={() => setTab('list')} icon={ListTodo}>All to-dos</TabButton>
         <TabButton active={tab === 'report'} onClick={() => setTab('report')} icon={BarChart3}>Report</TabButton>
