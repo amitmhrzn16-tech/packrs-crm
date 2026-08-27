@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\TicketOptions;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,10 @@ class UpdateTicketRequest extends FormRequest
             // Allow any key currently in the ticket_statuses table.
             'status'           => ['sometimes', Rule::exists('ticket_statuses', 'key')],
             'priority'         => ['sometimes', 'in:low,normal,high,urgent'],
+            'source'           => ['sometimes', Rule::in(TicketOptions::values('channels'))],
+            'contact_type'     => ['sometimes', 'nullable', Rule::in(TicketOptions::values('contact_types'))],
+            'issue_category'   => ['sometimes', 'nullable', Rule::in(TicketOptions::values('issue_categories'))],
+            'escalated_to'     => ['sometimes', 'nullable', 'exists:users,id'],
             'root_cause'       => ['sometimes', 'nullable', 'in:rider_error,traffic,wrong_address,incorrect_phone,damaged_package,customer_unavailable,weather,system_error,other'],
             'resolution_notes' => ['sometimes', 'nullable', 'string'],
         ];

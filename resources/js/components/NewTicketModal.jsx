@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { X, Plus, ChevronDown } from 'lucide-react';
 import { ticketsApi, usersApi, vendorsApi } from '../lib/api';
+import { useTicketOptions } from '../lib/ticketOptions';
 
 const EMPTY = {
   subject: '',
@@ -13,6 +14,12 @@ const EMPTY = {
   delivery_address: '',
   priority: 'normal',
   assigned_to: '',
+  // Intake log fields: how the contact arrived, who it was, what it was about,
+  // and who it was handed up to.
+  source: 'whatsapp',
+  contact_type: 'customer',
+  issue_category: '',
+  escalated_to: '',
 };
 
 export default function NewTicketModal({ open, onClose }) {
@@ -30,11 +37,15 @@ export default function NewTicketModal({ open, onClose }) {
     enabled:  open,
   });
 
+  const { channels, contactTypes, issueCategories } = useTicketOptions(open);
+
   const create = useMutation({
     mutationFn: () => ticketsApi.create({
       ...form,
-      assigned_to: form.assigned_to ? Number(form.assigned_to) : null,
-      vendor_id:   form.vendor_id   ? Number(form.vendor_id)   : null,
+      assigned_to:    form.assigned_to  ? Number(form.assigned_to)  : null,
+      escalated_to:   form.escalated_to ? Number(form.escalated_to) : null,
+      vendor_id:      form.vendor_id    ? Number(form.vendor_id)    : null,
+      issue_category: form.issue_category || null,
     }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tickets'] });
@@ -52,12 +63,17 @@ export default function NewTicketModal({ open, onClose }) {
     const value = e.target.value;
     setForm((f) => {
       const next = { ...f, [k]: value };
+      // A ticket cannot be escalated to the person already handling it.
+      if (k === 'assigned_to' && value && String(value) === String(f.escalated_to)) {
+        next.escalated_to = '';
+      }
       // Auto-fill customer details when a vendor/client is selected.
       if (k === 'vendor_id' && value) {
         const v = (vendors.data?.data ?? []).find((x) => String(x.id) === String(value));
         if (v) {
           next.customer_name  = v.full_name || v.name;
           next.customer_phone = v.phone;
+          next.contact_type   = v.type === 'client' ? 'client' : 'vendor';
         }
       }
       return next;
@@ -66,6 +82,10 @@ export default function NewTicketModal({ open, onClose }) {
   const valid = form.subject && form.customer_name && form.customer_phone && form.delivery_address;
 
   const agents      = (users.data?.data ?? []).filter((u) => ['agent', 'manager'].includes(u.role));
+  // Escalations go upward, so offer managers/admins — never the picked assignee.
+  const escalationTargets = (users.data?.data ?? [])
+    .filter((u) => ['manager', 'admin'].includes(u.role))
+    .filter((u) => String(u.id) !== String(form.assigned_to));
   const vendorList  = vendors.data?.data ?? [];
 
   return (
@@ -110,6 +130,38 @@ export default function NewTicketModal({ open, onClose }) {
                 <select value={form.assigned_to} onChange={set('assigned_to')} className={inputCls}>
                   <option value="">Auto-assign (least loaded)</option>
                   {agents.map((u) => (
+                    <option key={u.id} value={u.id}>{u.name} · {u.role}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Channel">
+                <select value={form.source} onChange={set('source')} className={inputCls}>
+                  {channels.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Type">
+                <select value={form.contact_type} onChange={set('contact_type')} className={inputCls}>
+                  {contactTypes.map((t) => (
+                    <option key={t.value} value={t.value}>{t.label}</option>
+                  ))}
+                </select>
+              </Field>
+
+              <Field label="Issue category">
+                <select value={form.issue_category} onChange={set('issue_category')} className={inputCls}>
+                  <option value="">— Not categorised —</option>
+                  {issueCategories.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </Field>
+              <Field label="Escalate to">
+                <select value={form.escalated_to} onChange={set('escalated_to')} className={inputCls}>
+                  <option value="">Nobody — handled by the assignee</option>
+                  {escalationTargets.map((u) => (
                     <option key={u.id} value={u.id}>{u.name} · {u.role}</option>
                   ))}
                 </select>

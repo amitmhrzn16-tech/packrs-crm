@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, Inbox, MessageSquare, Plus, Trash2, User as UserIcon, X } from 'lucide-react';
+import { ArrowUpCircle, ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, Inbox, MessageSquare, Plus, Radio, Trash2, User as UserIcon, X } from 'lucide-react';
 import { authApi, ticketsApi } from '../lib/api';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
@@ -203,6 +203,24 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                   {t.comments_count > 0 && (
                     <span className="inline-flex items-center gap-1 text-slate-500">
                       <MessageSquare size={11} /> {t.comments_count}
+                    </span>
+                  )}
+                  {t.channel_label && (
+                    <span className="inline-flex items-center gap-1 text-slate-500">
+                      <Radio size={11} /> {t.channel_label}
+                    </span>
+                  )}
+                  {t.issue_category_label && (
+                    <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">
+                      {t.issue_category_label}
+                    </span>
+                  )}
+                  {t.escalated_to?.name && (
+                    <span
+                      className="inline-flex items-center gap-1 text-violet-600 font-medium"
+                      title={`Escalated to ${t.escalated_to.name}`}
+                    >
+                      <ArrowUpCircle size={11} /> {t.escalated_to.name}
                     </span>
                   )}
                 </div>

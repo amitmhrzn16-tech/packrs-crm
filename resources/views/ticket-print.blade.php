@@ -100,6 +100,28 @@
     </div>
 
     <div class="section">
+        <h2>Intake</h2>
+        <div class="grid">
+            <div class="field">
+                <div class="field-label">Channel</div>
+                <div class="field-value">{{ $ticket->channelLabel() ?? '—' }}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Type</div>
+                <div class="field-value">{{ $ticket->contactTypeLabel() ?? '—' }}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Issue category</div>
+                <div class="field-value">{{ $ticket->issueCategoryLabel() ?? '—' }}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Received</div>
+                <div class="field-value">{{ $ticket->created_at->format('M j, Y · H:i') }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
         <h2>Route</h2>
         <div class="grid">
             <div class="field">
@@ -123,6 +145,15 @@
             <div class="field">
                 <div class="field-label">Created by</div>
                 <div class="field-value">{{ $ticket->creator->name ?? '—' }}</div>
+            </div>
+            <div class="field">
+                <div class="field-label">Escalated to</div>
+                <div class="field-value">
+                    {{ $ticket->escalatedTo->name ?? '—' }}
+                    @if ($ticket->escalated_at)
+                        <span style="color:#64748b;">· {{ $ticket->escalated_at->format('M j, Y · H:i') }}</span>
+                    @endif
+                </div>
             </div>
             <div class="field">
                 <div class="field-label">Created</div>

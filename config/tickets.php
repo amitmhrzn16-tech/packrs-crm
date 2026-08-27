@@ -21,6 +21,52 @@ return [
         ['label' => 'Other (provide details below)',  'priority' => 'normal'],
     ],
 
+
+    /*
+    |--------------------------------------------------------------------------
+    | Intake taxonomy
+    |--------------------------------------------------------------------------
+    | Mirrors the columns the support desk keeps in its daily ticket log:
+    | Channel (how the contact arrived), Type (who is contacting us) and
+    | Issue Category (what the contact is about). Each entry is a stored
+    | value plus the label shown in the UI. Values are what live in the
+    | database, so rename labels freely but change values with care.
+    */
+    'channels' => [
+        ['value' => 'whatsapp',  'label' => 'WhatsApp'],
+        ['value' => 'viber',     'label' => 'Viber'],
+        ['value' => 'phone',     'label' => 'Phone call'],
+        ['value' => 'email',     'label' => 'Email'],
+        ['value' => 'facebook',  'label' => 'Facebook'],
+        ['value' => 'instagram', 'label' => 'Instagram'],
+        ['value' => 'walk_in',   'label' => 'Walk-in'],
+        ['value' => 'slack',     'label' => 'Slack'],
+        ['value' => 'web',       'label' => 'Web / CRM'],
+    ],
+
+    'contact_types' => [
+        ['value' => 'customer', 'label' => 'Customer'],
+        ['value' => 'vendor',   'label' => 'Vendor'],
+        ['value' => 'client',   'label' => 'Client'],
+        ['value' => 'rider',    'label' => 'Rider'],
+        ['value' => 'internal', 'label' => 'Internal'],
+    ],
+
+    'issue_categories' => [
+        ['value' => 'delivery_status',  'label' => 'Delivery status'],
+        ['value' => 'delayed_delivery', 'label' => 'Delayed delivery'],
+        ['value' => 'damaged_parcel',   'label' => 'Damaged parcel'],
+        ['value' => 'lost_parcel',      'label' => 'Lost parcel'],
+        ['value' => 'wrong_address',    'label' => 'Wrong address'],
+        ['value' => 'pickup_request',   'label' => 'Pickup request'],
+        ['value' => 'return_request',   'label' => 'Return request'],
+        ['value' => 'refund_billing',   'label' => 'Refund / billing'],
+        ['value' => 'rider_behaviour',  'label' => 'Rider behaviour'],
+        ['value' => 'cod_remittance',   'label' => 'COD remittance'],
+        ['value' => 'general_enquiry',  'label' => 'General enquiry'],
+        ['value' => 'other',            'label' => 'Other'],
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Inactivity threshold

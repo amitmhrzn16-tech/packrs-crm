@@ -51,6 +51,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Tickets
     Route::post('tickets/bulk-delete',     [TicketController::class, 'bulkDelete']);
+    Route::get('tickets/options',          [TicketController::class, 'options']);
     Route::apiResource('tickets', TicketController::class);
     Route::post('tickets/{ticket}/assign', [TicketController::class, 'assign']);
     Route::post('tickets/{ticket}/resolve', [TicketController::class, 'resolve']);

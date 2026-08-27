@@ -7,6 +7,7 @@ import TicketStatTile from '../components/TicketStatTile';
 import TicketBoard from '../components/TicketBoard';
 import NewTicketModal from '../components/NewTicketModal';
 import { analyticsApi } from '../lib/api';
+import { useTicketOptions } from '../lib/ticketOptions';
 
 const TABS = [
   { id: 'active',   label: 'Active tickets',   icon: InboxIcon },
@@ -33,7 +34,11 @@ export default function Tickets() {
   const [status, setStatus]     = useState('');
   const [vendor, setVendor]     = useState('');
   const [priority, setPriority] = useState('');
+  const [channel, setChannel]   = useState('');
+  const [category, setCategory] = useState('');
   const [newOpen, setNewOpen]   = useState(false);
+
+  const { channels, issueCategories } = useTicketOptions();
 
   const days = PERIODS.find((p) => p.id === period)?.days ?? 30;
   const range = useMemo(() => ({ from: isoDays(days - 1), to: isoDays(0) }), [days]);
@@ -159,6 +164,39 @@ export default function Tickets() {
           })}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-slate-100 bg-slate-50/50">
+          <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-400">Intake</span>
+          <select
+            value={channel}
+            onChange={(e) => setChannel(e.target.value)}
+            className={filterCls}
+          >
+            <option value="">All channels</option>
+            {channels.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
+          </select>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className={filterCls}
+          >
+            <option value="">All issue categories</option>
+            {issueCategories.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
+          </select>
+          {(channel || category) && (
+            <button
+              type="button"
+              onClick={() => { setChannel(''); setCategory(''); }}
+              className="text-xs text-slate-500 hover:text-slate-700"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
         <TicketBoard
           embedded
           onSelect={(t) => navigate(`/tickets/${t.id}`)}
@@ -169,6 +207,8 @@ export default function Tickets() {
             ...(bucket === 'active' && status && { status }),
             ...(vendor    && { vendor }),
             ...(priority  && { priority }),
+            ...(channel   && { channel }),
+            ...(category  && { issue_category: category }),
           }}
         />
       </div>
@@ -177,6 +217,8 @@ export default function Tickets() {
     </div>
   );
 }
+
+const filterCls = 'text-xs rounded-lg border border-slate-200 bg-white px-2 py-1.5 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none';
 
 // Lightweight summary bar — sits as a row beneath the four tiles.
 function ResolutionBar({ avgResolution, rate }) {

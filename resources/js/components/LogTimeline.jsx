@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import {
-  CirclePlus, UserCheck, RefreshCcw, MessageSquare, Bell, CheckCircle2, AlertTriangle, Flag,
+  CirclePlus, UserCheck, RefreshCcw, MessageSquare, Bell, CheckCircle2, AlertTriangle, Flag, ArrowUpCircle,
 } from 'lucide-react';
 
 const EVENT_META = {
@@ -12,6 +12,7 @@ const EVENT_META = {
   notification_sent: { icon: Bell,            color: 'bg-amber-500',   label: 'Notification sent' },
   resolved:          { icon: CheckCircle2,    color: 'bg-emerald-500', label: 'Resolved' },
   reopened:          { icon: AlertTriangle,   color: 'bg-red-500',     label: 'Reopened' },
+  escalated:         { icon: ArrowUpCircle,   color: 'bg-violet-500',  label: 'Escalated' },
 };
 
 export default function LogTimeline({ logs = [] }) {

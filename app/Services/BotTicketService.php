@@ -62,6 +62,19 @@ class BotTicketService
             ->first();
     }
 
+    /**
+     * Bot tickets are raised by whoever is on the other end of the chat: the
+     * linked vendor/client when we recognised one, a plain customer otherwise.
+     */
+    private function contactTypeFor(?int $vendorId): string
+    {
+        if (!$vendorId) {
+            return 'customer';
+        }
+
+        return Vendor::find($vendorId)?->type === 'client' ? 'client' : 'vendor';
+    }
+
     public function presetSubjects(): array
     {
         return config('tickets.preset_subjects', []);
@@ -81,6 +94,8 @@ class BotTicketService
      *   - customer_email   : ?string
      *   - delivery_address : ?string  (we accept "" — bots rarely have this)
      *   - vendor_id        : ?int
+     *   - contact_type     : ?string (defaults from the linked vendor, else 'customer')
+     *   - issue_category   : ?string
      */
     public function createFromBot(array $params): array
     {
@@ -97,6 +112,8 @@ class BotTicketService
                 'description'      => $params['description'] ?? null,
                 'priority'         => $params['priority'] ?? 'normal',
                 'vendor_id'        => $params['vendor_id'] ?? null,
+                'contact_type'     => $params['contact_type'] ?? $this->contactTypeFor($params['vendor_id'] ?? null),
+                'issue_category'   => $params['issue_category'] ?? null,
                 'status'           => 'created',
             ]);
 

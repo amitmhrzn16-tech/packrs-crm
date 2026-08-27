@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\NotifyService;
 use App\Services\TicketAssignmentService;
 use App\Services\WhatsAppService;
+use App\Support\TicketOptions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,7 @@ class TicketController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = Ticket::query()
-            ->with(['assignee', 'creator', 'vendor', 'latestComment.actor'])
+            ->with(['assignee', 'creator', 'vendor', 'escalatedTo', 'latestComment.actor'])
             ->withCount(['logs as comments_count' => fn ($q) => $q->where('event', 'comment')]);
 
         $view = $request->query('view'); // active | resolved | null
@@ -43,6 +44,18 @@ class TicketController extends Controller
         }
         if ($assignee = $request->query('assigned_to')) {
             $query->where('assigned_to', $assignee);
+        }
+        if ($channel = $request->query('channel')) {
+            $query->where('source', $channel);
+        }
+        if ($contactType = $request->query('contact_type')) {
+            $query->where('contact_type', $contactType);
+        }
+        if ($category = $request->query('issue_category')) {
+            $query->where('issue_category', $category);
+        }
+        if ($escalatedTo = $request->query('escalated_to')) {
+            $query->where('escalated_to', $escalatedTo);
         }
         if ($vendorId = $request->query('vendor_id')) {
             $query->where('vendor_id', $vendorId);
@@ -65,9 +78,18 @@ class TicketController extends Controller
         return TicketResource::collection($tickets)->response();
     }
 
+    /**
+     * Intake taxonomy (channels, contact types, issue categories) so the UI
+     * renders the same option lists the API validates against.
+     */
+    public function options(): JsonResponse
+    {
+        return response()->json(['data' => TicketOptions::all()]);
+    }
+
     public function show(Ticket $ticket): TicketResource
     {
-        $ticket->load(['assignee', 'creator', 'vendor', 'logs.actor']);
+        $ticket->load(['assignee', 'creator', 'vendor', 'escalatedTo', 'logs.actor']);
         return new TicketResource($ticket);
     }
 
@@ -84,6 +106,7 @@ class TicketController extends Controller
                 'tracking_code' => Ticket::generateTrackingCode(),
                 'created_by'    => $request->user()->id,
                 'status'        => 'created',
+                'escalated_at'  => !empty($payload['escalated_to']) ? now() : null,
             ]);
 
             TicketLog::create([
@@ -94,6 +117,10 @@ class TicketController extends Controller
                 'to_value'   => 'created',
                 'comment'    => "Ticket created by {$request->user()->name}",
             ]);
+
+            if (!empty($payload['escalated_to'])) {
+                $this->logEscalation($ticket, null, (int) $payload['escalated_to'], $request->user());
+            }
 
             if ($request->filled('assigned_to')) {
                 $ticket = $this->assignments->assign(
@@ -120,7 +147,7 @@ class TicketController extends Controller
             actor: $request->user(),
         );
 
-        return (new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'logs.actor'])))
+        return (new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'escalatedTo', 'logs.actor'])))
             ->response()
             ->setStatusCode(201);
     }
@@ -134,10 +161,19 @@ class TicketController extends Controller
         }
 
         DB::transaction(function () use ($ticket, $data, $request) {
-            $originalStatus   = $ticket->status;
-            $originalPriority = $ticket->priority;
+            $originalStatus     = $ticket->status;
+            $originalPriority   = $ticket->priority;
+            $originalEscalation = $ticket->escalated_to;
+
+            if (array_key_exists('escalated_to', $data) && (int) $data['escalated_to'] !== (int) $originalEscalation) {
+                $data['escalated_at'] = $data['escalated_to'] ? now() : null;
+            }
 
             $ticket->fill($data)->save();
+
+            if (array_key_exists('escalated_to', $data) && (int) $data['escalated_to'] !== (int) $originalEscalation) {
+                $this->logEscalation($ticket, $originalEscalation, $data['escalated_to'] ? (int) $data['escalated_to'] : null, $request->user());
+            }
 
             if (isset($data['status']) && $data['status'] !== $originalStatus) {
                 $this->assignments->transitionStatus(
@@ -160,7 +196,7 @@ class TicketController extends Controller
             }
         });
 
-        return new TicketResource($ticket->fresh(['assignee', 'creator', 'vendor', 'logs.actor']));
+        return new TicketResource($ticket->fresh(['assignee', 'creator', 'vendor', 'escalatedTo', 'logs.actor']));
     }
 
     public function destroy(Ticket $ticket): JsonResponse
@@ -229,7 +265,7 @@ class TicketController extends Controller
 
         $this->whatsapp->sendResolutionConfirmation($ticket);
 
-        return new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'logs.actor']));
+        return new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'escalatedTo', 'logs.actor']));
     }
 
     public function reopen(Request $request, Ticket $ticket): TicketResource
@@ -272,7 +308,7 @@ class TicketController extends Controller
             ]);
         });
 
-        return new TicketResource($ticket->fresh(['assignee', 'creator', 'vendor', 'logs.actor']));
+        return new TicketResource($ticket->fresh(['assignee', 'creator', 'vendor', 'escalatedTo', 'logs.actor']));
     }
 
     public function comment(Request $request, Ticket $ticket): JsonResponse
@@ -325,6 +361,42 @@ class TicketController extends Controller
             'message' => 'Comment recorded.',
             'ticket'  => new TicketResource($ticket->fresh(['assignee', 'logs.actor'])),
         ]);
+    }
+
+    /**
+     * Record an escalation on the timeline and ping the person it landed on.
+     * A null $toId means the escalation was cleared.
+     */
+    private function logEscalation(Ticket $ticket, ?int $fromId, ?int $toId, User $actor): void
+    {
+        $names = User::whereIn('id', array_filter([$fromId, $toId]))->pluck('name', 'id');
+
+        TicketLog::create([
+            'ticket_id'  => $ticket->id,
+            'actor_type' => User::class,
+            'actor_id'   => $actor->id,
+            'event'      => 'escalated',
+            'from_value' => $fromId ? $names[$fromId] ?? null : null,
+            'to_value'   => $toId ? $names[$toId] ?? null : null,
+            'comment'    => $toId
+                ? "Escalated to {$names[$toId]}"
+                : 'Escalation cleared',
+        ]);
+
+        if (!$toId) {
+            return;
+        }
+
+        $this->notify->notify(
+            recipients: [$toId],
+            type:   'ticket.escalated',
+            title:  "Ticket escalated to you: {$ticket->tracking_code}",
+            body:   "{$ticket->subject} · priority {$ticket->priority}",
+            url:    "/tickets/{$ticket->id}",
+            targetType: 'ticket',
+            targetId:   $ticket->id,
+            actor:  $actor,
+        );
     }
 
     private function extractMentions(string $body): array

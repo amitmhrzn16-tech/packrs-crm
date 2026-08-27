@@ -13,6 +13,8 @@ Rendered by `App\Notifications\NewTicketSlackNotification`. Color-coded by prior
 Delayed delivery — customer escalation
 ────────────────────────────────────
 Customer   Ayesha Tamang (+977-98XXXXXXXX)
+Channel    WhatsApp
+Category   Delayed delivery
 Pickup     Kupondole, Lalitpur
 Delivery   Baluwatar, Kathmandu
 Assignee   @riya (Riya Shrestha)

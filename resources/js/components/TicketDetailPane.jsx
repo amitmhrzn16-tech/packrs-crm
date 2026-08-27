@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, CheckCircle2, ChevronDown, FileDown, MessageSquare, ListChecks, Share2, Check, Send, RotateCcw, X, Trash2 } from 'lucide-react';
-import { authApi, chatApi, statusesApi, ticketsApi, PRINT_URL } from '../lib/api';
+import { authApi, chatApi, statusesApi, ticketsApi, usersApi, PRINT_URL } from '../lib/api';
+import { useTicketOptions } from '../lib/ticketOptions';
 import LogTimeline from './LogTimeline';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
 
@@ -146,10 +147,19 @@ function ConversationContent({ ticket, onDeleted }) {
         <MetaItem label="Customer" value={ticket.customer?.name} />
         <MetaItem label="Phone"    value={ticket.customer?.phone} />
         <MetaItem label="Delivery" value={ticket.delivery_address} span />
+        <MetaItem label="Channel"  value={ticket.channel_label} />
+        <MetaItem label="Type"     value={ticket.contact_type_label} />
         <MetaItem label="Assignee" value={ticket.assignee?.name ?? '—'} />
+        <MetaItem label="Escalated to" value={ticket.escalated_to?.name ?? '—'} />
         <MetaItem label="Created"  value={new Date(ticket.created_at).toLocaleString()} />
+        <MetaItem
+          label="Resolved"
+          value={ticket.resolved_at ? new Date(ticket.resolved_at).toLocaleString() : '—'}
+        />
         {ticket.root_cause && <MetaItem label="Root cause" value={formatCause(ticket.root_cause)} span />}
       </dl>
+
+      <TriageControls ticket={ticket} />
 
       {ticket.description && (
         <div>
@@ -365,6 +375,81 @@ function ReopenControl({ ticket }) {
     </>
   );
 }
+
+/**
+ * Issue category and escalation on an open ticket — the two log columns that
+ * get filled in after the first contact, once someone has triaged it.
+ */
+function TriageControls({ ticket }) {
+  const qc = useQueryClient();
+  const [error, setError] = useState(null);
+  const { issueCategories } = useTicketOptions();
+  const users = useQuery({ queryKey: ['users'], queryFn: () => usersApi.list() });
+
+  const escalationTargets = (users.data?.data ?? [])
+    .filter((u) => ['manager', 'admin'].includes(u.role))
+    .filter((u) => u.id !== ticket.assignee?.id);
+
+  const mutation = useMutation({
+    mutationFn: (payload) => ticketsApi.update(ticket.id, payload),
+    onSuccess: () => {
+      setError(null);
+      qc.invalidateQueries({ queryKey: ['ticket', ticket.id] });
+      qc.invalidateQueries({ queryKey: ['tickets'] });
+    },
+    onError: (e) => {
+      setError(
+        e?.response?.data?.message
+          ?? Object.values(e?.response?.data?.errors ?? {})[0]?.[0]
+          ?? 'Could not save the change.',
+      );
+    },
+  });
+
+  const disabled = mutation.isPending || ticket.status === 'resolved';
+
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <label className="block">
+        <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">
+          Issue category
+        </span>
+        <select
+          value={ticket.issue_category ?? ''}
+          onChange={(e) => mutation.mutate({ issue_category: e.target.value || null })}
+          disabled={disabled}
+          className={triageSelectCls}
+        >
+          <option value="">— Not categorised —</option>
+          {issueCategories.map((c) => (
+            <option key={c.value} value={c.value}>{c.label}</option>
+          ))}
+        </select>
+      </label>
+
+      <label className="block">
+        <span className="block text-[10px] uppercase tracking-wider font-semibold text-slate-400 mb-1">
+          Escalate to
+        </span>
+        <select
+          value={ticket.escalated_to?.id ?? ''}
+          onChange={(e) => mutation.mutate({ escalated_to: e.target.value ? Number(e.target.value) : null })}
+          disabled={disabled}
+          className={triageSelectCls}
+        >
+          <option value="">Nobody — handled by the assignee</option>
+          {escalationTargets.map((u) => (
+            <option key={u.id} value={u.id}>{u.name} · {u.role}</option>
+          ))}
+        </select>
+      </label>
+
+      {error && <p className="sm:col-span-2 text-xs text-red-600">{error}</p>}
+    </div>
+  );
+}
+
+const triageSelectCls = 'w-full text-xs rounded-lg border border-slate-200 bg-white px-2 py-1.5 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none disabled:opacity-60';
 
 function MetaItem({ label, value, span = false }) {
   return (

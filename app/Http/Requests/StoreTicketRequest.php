@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Support\TicketOptions;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTicketRequest extends FormRequest
 {
@@ -23,7 +25,11 @@ class StoreTicketRequest extends FormRequest
             'description'      => ['nullable', 'string'],
             'priority'         => ['nullable', 'in:low,normal,high,urgent'],
             'assigned_to'      => ['nullable', 'exists:users,id'],
+            'escalated_to'     => ['nullable', 'exists:users,id', 'different:assigned_to'],
             'vendor_id'        => ['nullable', 'exists:vendors,id'],
+            'source'           => ['nullable', Rule::in(TicketOptions::values('channels'))],
+            'contact_type'     => ['nullable', Rule::in(TicketOptions::values('contact_types'))],
+            'issue_category'   => ['nullable', Rule::in(TicketOptions::values('issue_categories'))],
         ];
     }
 }

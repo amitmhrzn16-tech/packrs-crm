@@ -49,6 +49,8 @@ class NewTicketSlackNotification extends Notification implements ShouldQueue
                     ->color($color)
                     ->fields([
                         'Customer'  => "{$this->ticket->customer_name} ({$this->ticket->customer_phone})",
+                        'Channel'   => $this->ticket->channelLabel() ?? '—',
+                        'Category'  => $this->ticket->issueCategoryLabel() ?? '—',
                         'Pickup'    => $this->ticket->pickup_address,
                         'Delivery'  => $this->ticket->delivery_address,
                         'Assignee'  => $assigneeLabel,
