@@ -19,12 +19,12 @@ const SHOW = {
   client: ['Clients', (v) => v.type === 'client'],
   open: ['With an open ticket', (v) => v.open_tickets_count > 0],
   late: ['With late parcels', (v) => v.figures?.late > 0],
-  cod: ['COD to pay out', (v) => v.figures?.cod_to_pay > 0],
+  cod: ['COD not marked paid', (v) => v.figures?.cod_to_pay > 0],
 };
 const SORT = {
   name: ['By name', (a, b) => (a.name ?? '').localeCompare(b.name ?? '')],
   parcels: ['Most parcels', (a, b) => (b.figures?.parcels ?? -1) - (a.figures?.parcels ?? -1)],
-  cod: ['Most COD to pay', (a, b) => (b.figures?.cod_to_pay ?? -1e9) - (a.figures?.cod_to_pay ?? -1e9)],
+  cod: ['Most COD not marked paid', (a, b) => (b.figures?.cod_to_pay ?? -1e9) - (a.figures?.cod_to_pay ?? -1e9)],
   tickets: ['Most tickets', (a, b) => (b.tickets_count ?? 0) - (a.tickets_count ?? 0)],
 };
 
@@ -63,7 +63,7 @@ export default function Vendors() {
 
   return (
     <Page
-      about={data?.read_at ? `Parcels and COD come from accounting, read ${moment(data.read_at)}. They count the last 30 days.` : 'Everybody who sends with us.'}
+      about={data?.read_at ? `Parcels and COD come from accounting, read ${moment(data.read_at)}. They count the last 30 days. Check accounting before you pay anybody: the DMS doesn't mark every payout.` : 'Everybody who sends with us.'}
       action={(
         <div className="flex w-full gap-2 sm:w-auto">
           <button type="button" onClick={() => setImportOpen(true)} className="btn flex-1"><Upload size={16} /> Import</button>
@@ -76,7 +76,7 @@ export default function Vendors() {
           { value: sum('parcels').toLocaleString('en-IN'), words: 'parcels' },
           { value: sum('on_the_way').toLocaleString('en-IN'), words: 'on the way' },
           { value: sum('late'), words: 'late', warn: sum('late') > 0, on: show === 'late', onClick: () => pick('late') },
-          cod && { value: rupees(sum('cod_to_pay')), words: 'COD to pay out', on: show === 'cod', onClick: () => pick('cod') },
+          cod && { value: rupees(sum('cod_to_pay')), words: 'COD not marked paid in the DMS', on: show === 'cod', onClick: () => pick('cod') },
           { value: all.reduce((n, v) => n + (v.open_tickets_count ?? 0), 0), words: 'open tickets', on: show === 'open', onClick: () => pick('open') },
         ]} />
       )}
@@ -133,7 +133,7 @@ function Row({ v, cod, open, onOpen, onEdit, onDelete, onTickets }) {
           {v.open_tickets_count > 0 && <State tone="warn">{many(v.open_tickets_count, 'open ticket')}</State>}
           {f?.late > 0 && <State tone="warn">{f.late} late</State>}
         </span>
-        {cod && f && <span className="shrink-0 text-right sm:w-28"><b className="block font-semibold">{rupees(Math.max(0, f.cod_to_pay))}</b><span className="soft text-sm">to pay</span></span>}
+        {cod && f && <span className="shrink-0 text-right sm:w-32"><b className="block font-semibold">{rupees(Math.max(0, f.cod_to_pay))}</b><span className="soft text-sm">not marked paid</span></span>}
         <span className={`soft shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}><Icon name="fold" size={16} /></span>
       </button>
       {open && <Opened v={v} onEdit={onEdit} onDelete={onDelete} onTickets={onTickets} />}
