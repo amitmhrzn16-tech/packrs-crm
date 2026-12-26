@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calculator, MapPin, Plus, Trash2, Pencil, Check, X, Save, Upload, FileDown, AlertCircle, Phone, ChevronDown } from 'lucide-react';
 import { authApi, ratesApi } from '../lib/api';
 import PageHeader from '../components/PageHeader';
+import { ask } from '../components/Ask';
 
 const SERVICE_TYPES = [
   { value: 'inside_valley',   label: 'Inside Valley',           desc: 'Default 100 up to 3 kg, 50 per extra kg' },
@@ -26,9 +27,8 @@ export default function RateCalculator() {
   const canManage = isAdmin || (me.data?.permissions?.includes('rates.manage') ?? false);
 
   return (
-    <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
+    <div className="page space-y-6">
       <PageHeader
-        title="Rate calculator"
         subtitle={canManage
           ? 'Calculate delivery prices and manage per-location rates.'
           : 'Calculate delivery prices.'}
@@ -89,9 +89,9 @@ function CalculatorCard() {
   const canCalc = selectedRate && Number.isFinite(w) && w > 0;
 
   return (
-    <div className="card p-6 space-y-4">
+    <div className="panel p-6 space-y-4">
       <div className="flex items-center gap-2">
-        <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center">
+        <div className="h-9 w-9 rounded-xl bg-brand-50 text-brand-600 grid place-items-center">
           <Calculator size={18} />
         </div>
         <div>
@@ -110,7 +110,7 @@ function CalculatorCard() {
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}
         </select>
-        <p className="mt-1 text-[11px] text-slate-500">
+        <p className="mt-1 text-xs text-slate-500">
           {SERVICE_TYPES.find((s) => s.value === serviceType)?.desc}
         </p>
       </Field>
@@ -122,19 +122,19 @@ function CalculatorCard() {
           onChange={setToLocation}
         />
         {toLocation && !selectedRate && matching.length > 0 && (
-          <p className="mt-1 text-[11px] text-amber-600">No exact match — pick from the dropdown to calculate.</p>
+          <p className="mt-1 text-xs text-amber-600">No exact match. Pick from the dropdown to calculate.</p>
         )}
         {selectedRate?.areas_covered?.length > 0 && (
-          <p className="mt-1 text-[11px] text-slate-500 flex items-start gap-1">
+          <p className="mt-1 text-xs text-slate-500 flex items-start gap-1">
             <MapPin size={11} className="mt-0.5 shrink-0" />
             <span><span className="font-medium text-slate-600">Areas covered:</span> {selectedRate.areas_covered.join(', ')}</span>
           </p>
         )}
         {selectedRate?.contact_number && (
-          <p className="mt-1 text-[11px] text-slate-500 flex items-center gap-1">
+          <p className="mt-1 text-xs text-slate-500 flex items-center gap-1">
             <Phone size={11} className="shrink-0" />
             <span className="font-medium text-slate-600">Contact:</span>
-            <a href={`tel:${selectedRate.contact_number}`} className="hover:text-emerald-600">{selectedRate.contact_number}</a>
+            <a href={`tel:${selectedRate.contact_number}`} className="hover:text-brand-600">{selectedRate.contact_number}</a>
           </p>
         )}
       </Field>
@@ -154,16 +154,16 @@ function CalculatorCard() {
         type="button"
         onClick={() => calc.mutate()}
         disabled={!canCalc || calc.isPending}
-        className="btn-primary w-full justify-center disabled:opacity-50"
+        className="btn-main w-full justify-center disabled:opacity-50"
       >
         <Calculator size={14} /> {calc.isPending ? 'Calculating…' : 'Calculate'}
       </button>
 
       {calc.data?.data && (
-        <div className="rounded-xl border border-emerald-100 bg-emerald-50/40 p-4 space-y-2">
+        <div className="rounded-xl border border-brand-100 bg-brand-50/40 p-4 space-y-2">
           <div className="flex items-baseline justify-between">
-            <span className="text-xs uppercase tracking-wider text-emerald-700 font-semibold">Total</span>
-            <span className="text-2xl font-bold text-emerald-900">Rs {Number(calc.data.data.calculation.total).toFixed(2)}</span>
+            <span className="text-xs text-brand-700 font-semibold">Total</span>
+            <span className="text-2xl font-bold text-brand-900">Rs {Number(calc.data.data.calculation.total).toFixed(2)}</span>
           </div>
           <Breakdown calc={calc.data.data.calculation} />
         </div>
@@ -180,11 +180,11 @@ function CalculatorCard() {
 
 function Breakdown({ calc }) {
   return (
-    <dl className="grid grid-cols-2 gap-1 text-[11px] text-slate-600">
+    <dl className="grid grid-cols-2 gap-1 text-xs text-slate-600">
       <dt>Base rate</dt><dd className="text-right font-medium">Rs {Number(calc.base_rate).toFixed(2)}</dd>
       <dt>Includes up to</dt><dd className="text-right font-medium">{Number(calc.base_kg_limit).toFixed(2)} kg</dd>
       <dt>Extra kg charged</dt><dd className="text-right font-medium">{calc.extra_kg_units}</dd>
-      <dt>Per extra kg</dt><dd className="text-right font-medium">Rs {Number(calc.per_extra_kg).toFixed(2)} <span className="text-slate-400">({MODE_LABEL[calc.mode] ?? calc.mode})</span></dd>
+      <dt>Per extra kg</dt><dd className="text-right font-medium">Rs {Number(calc.per_extra_kg).toFixed(2)} <span className="text-slate-500">({MODE_LABEL[calc.mode] ?? calc.mode})</span></dd>
       <dt>Extra charge</dt><dd className="text-right font-medium">Rs {Number(calc.extra_charge).toFixed(2)}</dd>
     </dl>
   );
@@ -193,7 +193,7 @@ function Breakdown({ calc }) {
 function Field({ label, children }) {
   return (
     <label className="block">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
+      <span className="text-xs font-semibold text-slate-500">{label}</span>
       <div className="mt-1">{children}</div>
     </label>
   );
@@ -273,7 +273,7 @@ function ToLocationCombobox({ rates, value, onChange }) {
         type="button"
         onClick={() => !empty && setOpen((o) => !o)}
         tabIndex={-1}
-        className="absolute inset-y-0 right-0 flex items-center px-2 text-slate-400 hover:text-slate-600 disabled:opacity-30"
+        className="absolute inset-y-0 right-0 flex items-center px-2 text-slate-500 hover:text-slate-600 disabled:opacity-30"
         disabled={empty}
         aria-label="Toggle destinations"
       >
@@ -283,7 +283,7 @@ function ToLocationCombobox({ rates, value, onChange }) {
       {open && filtered.length > 0 && (
         <ul
           role="listbox"
-          className="absolute z-20 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
+          className="absolute z-20 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-surface shadow-lg py-1"
         >
           {filtered.map((r, i) => (
             <li
@@ -292,11 +292,11 @@ function ToLocationCombobox({ rates, value, onChange }) {
               aria-selected={i === highlight}
               onMouseDown={(e) => { e.preventDefault(); select(r); }}
               onMouseEnter={() => setHighlight(i)}
-              className={`px-3 py-2 cursor-pointer ${i === highlight ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
+              className={`px-3 py-2 cursor-pointer ${i === highlight ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
             >
               <div className="text-sm font-medium text-slate-900">{r.to_location}</div>
               {r.areas_covered?.length > 0 && (
-                <div className="text-[11px] text-slate-500 truncate">
+                <div className="text-xs text-slate-500 truncate">
                   Areas: {r.areas_covered.slice(0, 4).join(', ')}{r.areas_covered.length > 4 ? '…' : ''}
                 </div>
               )}
@@ -306,7 +306,7 @@ function ToLocationCombobox({ rates, value, onChange }) {
       )}
 
       {open && filtered.length === 0 && !empty && (
-        <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-white shadow-lg px-3 py-2 text-xs text-slate-500">
+        <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-slate-200 bg-surface shadow-lg px-3 py-2 text-xs text-slate-500">
           No matches for &ldquo;{query}&rdquo;.
         </div>
       )}
@@ -328,7 +328,7 @@ function RatesManager() {
   const rows = data?.data ?? [];
 
   return (
-    <div className="card overflow-hidden">
+    <div className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
         <div>
           <h2 className="text-base font-semibold text-slate-900">Configured rates</h2>
@@ -339,7 +339,7 @@ function RatesManager() {
           <button
             type="button"
             onClick={() => { setAdding(true); setEditingId(null); }}
-            className="btn-primary text-xs py-1.5 px-3"
+            className="btn-main"
           >
             <Plus size={14} /> Add rate
           </button>
@@ -373,7 +373,7 @@ function RatesManager() {
                 <RateRow
                   rate={r}
                   onEdit={() => { setEditingId(r.id); setAdding(false); }}
-                  onDelete={() => { if (confirm(`Delete rate for ${r.to_location} (${SERVICE_LABEL[r.service_type]})?`)) remove.mutate(r.id); }}
+                  onDelete={async () => { if (await ask(`Delete rate for ${r.to_location} (${SERVICE_LABEL[r.service_type]})?`)) remove.mutate(r.id); }}
                 />
               )}
             </li>
@@ -396,37 +396,37 @@ function RateRow({ rate, onEdit, onDelete }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="font-medium text-slate-900">{rate.to_location}</span>
-          <span className="text-[10px] uppercase tracking-wider font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded ring-1 ring-emerald-100">
+          <span className="text-xs font-semibold text-brand-700 bg-brand-50 px-1.5 py-0.5 rounded ring-1 ring-brand-100">
             {SERVICE_LABEL[rate.service_type] ?? rate.service_type}
           </span>
           {!rate.active && (
-            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded ring-1 ring-slate-200">
+            <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded ring-1 ring-slate-200">
               Inactive
             </span>
           )}
         </div>
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-          <span><span className="text-slate-400">From</span> {rate.from_location}</span>
+          <span><span className="text-slate-500">From</span> {rate.from_location}</span>
           <span>Base <span className="text-slate-700 font-medium">Rs {Number(rate.base_rate).toFixed(2)}</span> up to <span className="text-slate-700 font-medium">{Number(rate.base_kg_limit).toFixed(2)} kg</span></span>
           <span>Extra: <span className="text-slate-700 font-medium">{perExtra}</span></span>
         </div>
         {rate.areas_covered?.length > 0 && (
-          <div className="mt-1 text-[11px] text-slate-500">
+          <div className="mt-1 text-xs text-slate-500">
             <MapPin size={11} className="inline mr-1" />Areas: {rate.areas_covered.join(', ')}
           </div>
         )}
         {rate.contact_number && (
-          <div className="mt-0.5 text-[11px] text-slate-500">
+          <div className="mt-0.5 text-xs text-slate-500">
             <Phone size={11} className="inline mr-1" />
-            <a href={`tel:${rate.contact_number}`} className="hover:text-emerald-600">{rate.contact_number}</a>
+            <a href={`tel:${rate.contact_number}`} className="hover:text-brand-600">{rate.contact_number}</a>
           </div>
         )}
       </div>
       <div className="flex items-center gap-1">
-        <button onClick={onEdit} className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50" title="Edit">
+        <button onClick={onEdit} className="tap text-slate-500 hover:text-brand-600 hover:bg-brand-50" title="Edit">
           <Pencil size={14} />
         </button>
-        <button onClick={onDelete} className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50" title="Delete">
+        <button onClick={onDelete} className="tap text-slate-500 hover:text-red-600 hover:bg-red-50" title="Delete">
           <Trash2 size={14} />
         </button>
       </div>
@@ -506,7 +506,7 @@ function RateForm({ mode, initial, onCancel, onSaved }) {
           <select value={form.additional_kg_mode} onChange={set('additional_kg_mode')} className="input">
             {MODES.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
-          <p className="mt-1 text-[11px] text-slate-500">{MODES.find((m) => m.value === form.additional_kg_mode)?.hint}</p>
+          <p className="mt-1 text-xs text-slate-500">{MODES.find((m) => m.value === form.additional_kg_mode)?.hint}</p>
         </Field>
         <Field label="Base rate (Rs)"><input type="number" min="0" step="0.01" value={form.base_rate} onChange={set('base_rate')} className="input" /></Field>
         <Field label="Base includes (kg)"><input type="number" min="0" step="0.1" value={form.base_kg_limit} onChange={set('base_kg_limit')} className="input" /></Field>
@@ -543,14 +543,14 @@ function RateForm({ mode, initial, onCancel, onSaved }) {
       )}
 
       <div className="flex items-center justify-end gap-2">
-        <button type="button" onClick={onCancel} className="btn-secondary text-xs py-1.5 px-3">
+        <button type="button" onClick={onCancel} className="btn">
           <X size={13} /> Cancel
         </button>
         <button
           type="button"
           onClick={() => save.mutate()}
           disabled={!valid || save.isPending}
-          className="btn-primary text-xs py-1.5 px-3 disabled:opacity-50"
+          className="btn-main disabled:opacity-50"
         >
           {isEdit ? <Check size={13} /> : <Save size={13} />}
           {save.isPending ? 'Saving…' : isEdit ? 'Save changes' : 'Create rate'}
@@ -591,19 +591,20 @@ function BulkUpload() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-secondary text-xs py-1.5 px-3"
+        className="btn"
       >
         <Upload size={14} /> Bulk upload
       </button>
 
       {open && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4"
+          data-modal role="dialog" aria-modal="true"
+ className="fixed inset-0 z-50 bg-ink/60 flex items-center justify-center p-4"
           onClick={close}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="card w-full max-w-lg p-6 space-y-4"
+            className="panel w-full max-w-lg p-6 space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -613,7 +614,7 @@ function BulkUpload() {
               <button
                 type="button"
                 onClick={close}
-                className="p-1.5 -mr-1 -mt-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
+                className="tap -mr-1 -mt-1 text-slate-500 hover:bg-slate-100"
                 aria-label="Close"
               >
                 <X size={16} />
@@ -624,17 +625,17 @@ function BulkUpload() {
               type="button"
               onClick={() => downloadTemplate.mutate()}
               disabled={downloadTemplate.isPending}
-              className="text-xs inline-flex items-center gap-1.5 text-emerald-600 hover:text-emerald-800 disabled:opacity-50"
+              className="text-xs inline-flex items-center gap-1.5 text-brand-600 hover:text-brand-800 disabled:opacity-50"
             >
               <FileDown size={13} /> {downloadTemplate.isPending ? 'Preparing…' : 'Download template (.xlsx)'}
             </button>
 
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
               <p className="font-semibold text-slate-700">Column reference</p>
-              <p className="mt-0.5 font-mono text-[10px] leading-snug">
-                A <span className="text-slate-400">to_location</span> · B <span className="text-slate-400">service_type</span> · C <span className="text-slate-400">base_rate</span> · D <span className="text-slate-400">base_kg_limit</span> · E <span className="text-slate-400">additional_kg_mode</span> · F <span className="text-slate-400">additional_kg_rate</span> · G <span className="text-slate-400">areas_covered</span> · <span className="text-emerald-700 font-semibold">H contact_number</span> · I <span className="text-slate-400">from_location</span> · J <span className="text-slate-400">active</span>
+              <p className="mt-0.5 font-mono text-xs leading-snug">
+                A <span className="text-slate-500">to_location</span> · B <span className="text-slate-500">service_type</span> · C <span className="text-slate-500">base_rate</span> · D <span className="text-slate-500">base_kg_limit</span> · E <span className="text-slate-500">additional_kg_mode</span> · F <span className="text-slate-500">additional_kg_rate</span> · G <span className="text-slate-500">areas_covered</span> · <span className="text-brand-700 font-semibold">H contact_number</span> · I <span className="text-slate-500">from_location</span> · J <span className="text-slate-500">active</span>
               </p>
-              <p className="mt-1">Column <strong className="text-emerald-700">H = branch contact number</strong> (optional, e.g. <code>9801234567</code>).</p>
+              <p className="mt-1">Column <strong className="text-brand-700">H = branch contact number</strong> (optional, e.g. <code>9801234567</code>).</p>
             </div>
 
             <Field label="Spreadsheet file">
@@ -642,15 +643,15 @@ function BulkUpload() {
                 type="file"
                 accept=".xlsx,.xls,.csv"
                 onChange={(e) => { setFile(e.target.files?.[0] ?? null); upload.reset(); }}
-                className="block w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-medium hover:file:bg-emerald-700 file:cursor-pointer"
+                className="block w-full text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-press file:text-onpress file:font-medium hover:file:bg-brand-700 file:cursor-pointer"
               />
             </Field>
 
             <Field label="Import mode">
               <select value={mode} onChange={(e) => setMode(e.target.value)} className="input">
-                <option value="upsert">Upsert — update existing (from + to + service), insert new</option>
-                <option value="append">Append — always insert new rows</option>
-                <option value="replace">Replace — wipe all rates first, then insert</option>
+                <option value="upsert">Upsert: update existing (from + to + service), insert new</option>
+                <option value="append">Append: always insert new rows</option>
+                <option value="replace">Replace: wipe all rates first, then insert</option>
               </select>
             </Field>
 
@@ -662,8 +663,8 @@ function BulkUpload() {
             )}
 
             {upload.data?.data && (
-              <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3 text-xs space-y-2">
-                <p className="font-semibold text-emerald-800">{upload.data.message}</p>
+              <div className="rounded-xl border border-brand-100 bg-brand-50/60 p-3 text-xs space-y-2">
+                <p className="font-semibold text-brand-800">{upload.data.message}</p>
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <Stat label="Created" value={upload.data.data.created} />
                   <Stat label="Updated" value={upload.data.data.updated} />
@@ -685,12 +686,12 @@ function BulkUpload() {
             )}
 
             <div className="flex items-center justify-end gap-2">
-              <button type="button" onClick={close} className="btn-secondary text-xs py-1.5 px-3">Close</button>
+              <button type="button" onClick={close} className="btn">Close</button>
               <button
                 type="button"
                 onClick={() => upload.mutate()}
                 disabled={!file || upload.isPending}
-                className="btn-primary text-xs py-1.5 px-3 disabled:opacity-50"
+                className="btn-main disabled:opacity-50"
               >
                 <Upload size={13} /> {upload.isPending ? 'Uploading…' : 'Upload'}
               </button>
@@ -705,11 +706,11 @@ function BulkUpload() {
 function Stat({ label, value, tone = 'emerald' }) {
   const palette = tone === 'amber'
     ? 'bg-amber-100 text-amber-800 ring-amber-200'
-    : 'bg-emerald-100 text-emerald-800 ring-emerald-200';
+    : 'bg-brand-100 text-brand-800 ring-brand-200';
   return (
     <div className={`rounded-lg ring-1 px-2 py-1.5 ${palette}`}>
       <div className="text-base font-semibold leading-none">{value}</div>
-      <div className="text-[10px] uppercase tracking-wider mt-0.5">{label}</div>
+      <div className="text-xs mt-0.5">{label}</div>
     </div>
   );
 }

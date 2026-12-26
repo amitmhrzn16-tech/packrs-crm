@@ -4,13 +4,14 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ListTodo, Plus, X, Trash2, BarChart3, Filter, CheckCircle2, Clock, AlertTriangle, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 import { authApi, todosApi, usersApi } from '../lib/api';
 import TodoList from '../components/TodoList';
+import { ask } from '../components/Ask';
 
 const PAGE_SIZES = [25, 50, 75, 100];
 
 const STATUS_TONES = {
   pending:     'bg-amber-50 text-amber-700 ring-amber-100',
-  in_progress: 'bg-emerald-50 text-emerald-700 ring-emerald-100',
-  completed:   'bg-emerald-50 text-emerald-700 ring-emerald-100',
+  in_progress: 'bg-brand-50 text-brand-700 ring-brand-100',
+  completed:   'bg-brand-50 text-brand-700 ring-brand-100',
 };
 const PRIORITY_TONES = {
   urgent: 'bg-red-50 text-red-700 ring-red-100',
@@ -73,9 +74,8 @@ export default function Todos() {
 
   if (meQ.isSuccess && !canManage) {
     return (
-      <div className="p-6 lg:p-8 max-w-[800px] mx-auto space-y-4">
+      <div className="page space-y-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">My to-dos</h1>
           <p className="text-sm text-slate-500">Tasks assigned to you and pending tickets you own.</p>
         </div>
         <TodoList />
@@ -84,13 +84,12 @@ export default function Todos() {
   }
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px] mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="page space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">To-dos</h1>
           <p className="text-sm text-slate-500">Assign work to team members and track completion.</p>
         </div>
-        <button onClick={() => setModal(true)} className="btn-primary">
+        <button onClick={() => setModal(true)} className="btn-main">
           <Plus size={16} /> Assign to-do
         </button>
       </div>
@@ -106,11 +105,11 @@ export default function Todos() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1 text-xs text-slate-500"><Filter size={12} /> Filters:</div>
-            <select value={filterUser} onChange={(e) => setUserF(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+            <select value={filterUser} onChange={(e) => setUserF(e.target.value)} className="field !w-auto">
               <option value="">All users</option>
               {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
-            <select value={filterStatus} onChange={(e) => setStF(e.target.value)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs">
+            <select value={filterStatus} onChange={(e) => setStF(e.target.value)} className="field !w-auto">
               <option value="">All statuses</option>
               <option value="pending">Pending</option>
               <option value="in_progress">In progress</option>
@@ -118,9 +117,9 @@ export default function Todos() {
             </select>
           </div>
 
-          <div className="card overflow-hidden">
+          <div className="panel overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
+              <thead className="bg-slate-50 text-xs text-slate-500">
                 <tr>
                   <th className="text-left px-4 py-3 font-semibold">Title</th>
                   <th className="text-left px-4 py-3 font-semibold">Assigned to</th>
@@ -132,10 +131,10 @@ export default function Todos() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {listQ.isLoading && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400 text-xs">Loading…</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500 text-xs">Loading…</td></tr>
                 )}
                 {!listQ.isLoading && todos.length === 0 && (
-                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400 text-xs italic">No to-dos match these filters.</td></tr>
+                  <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-500 text-xs">No to-dos match these filters.</td></tr>
                 )}
                 {todos.map((t) => (
                   <tr key={t.id} className="hover:bg-slate-50/60">
@@ -143,24 +142,24 @@ export default function Todos() {
                       <div className="font-medium text-slate-900">{t.title}</div>
                       {t.description && <div className="text-xs text-slate-500 mt-0.5 line-clamp-1">{t.description}</div>}
                     </td>
-                    <td className="px-4 py-3 text-slate-700">{t.user?.name ?? '—'}</td>
+                    <td className="px-4 py-3 text-slate-700">{t.user?.name ?? 'None'}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ring-1 ${PRIORITY_TONES[t.priority]}`}>
+                      <span className={`capitalize px-2 py-0.5 rounded text-xs font-semibold ring-1 ${PRIORITY_TONES[t.priority]}`}>
                         {t.priority}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-500">
-                      {t.due_date ? new Date(t.due_date).toLocaleDateString() : '—'}
+                      {t.due_date ? new Date(t.due_date).toLocaleDateString() : 'None'}
                     </td>
                     <td className="px-4 py-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-semibold uppercase ring-1 ${STATUS_TONES[t.status]}`}>
+                      <span className={`capitalize px-2 py-0.5 rounded text-xs font-semibold ring-1 ${STATUS_TONES[t.status]}`}>
                         {t.status.replace('_', ' ')}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
-                        onClick={() => { if (confirm(`Delete "${t.title}"?`)) del.mutate(t.id); }}
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                        onClick={async () => { if (await ask(`Delete "${t.title}"?`)) del.mutate(t.id); }}
+                        className="tap text-slate-500 hover:text-red-600 hover:bg-red-50"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -172,7 +171,7 @@ export default function Todos() {
           </div>
 
           {total > 0 && (
-            <div className="card px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
+            <div className="panel px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <span>Showing {fromIdx}–{toIdx} of {total}</span>
                 <span className="text-slate-300">·</span>
@@ -181,7 +180,7 @@ export default function Todos() {
                   <select
                     value={pageSize}
                     onChange={(e) => setPageSize(Number(e.target.value))}
-                    className="py-1 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="field !w-auto"
                   >
                     {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
                   </select>
@@ -194,7 +193,7 @@ export default function Todos() {
                     type="button"
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={safePage <= 1}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="btn"
                   >
                     <ChevronLeft size={14} /> Prev
                   </button>
@@ -202,7 +201,7 @@ export default function Todos() {
                     type="button"
                     onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
                     disabled={safePage >= lastPage}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="btn"
                   >
                     Next <ChevronRight size={14} />
                   </button>
@@ -224,7 +223,7 @@ function TabButton({ active, onClick, icon: Icon, children }) {
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${active ? 'border-emerald-600 text-emerald-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+      className={`inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium border-b-2 -mb-px transition-colors ${active ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
     >
       <Icon size={14} /> {children}
     </button>
@@ -232,7 +231,7 @@ function TabButton({ active, onClick, icon: Icon, children }) {
 }
 
 function ReportView({ data, isLoading }) {
-  if (isLoading || !data) return <div className="card p-8 text-center text-sm text-slate-500">Loading report…</div>;
+  if (isLoading || !data) return <div className="panel p-8 text-center text-sm text-slate-500">Loading report…</div>;
   const totals = data.totals ?? {};
   const rows   = data.data ?? [];
 
@@ -240,15 +239,15 @@ function ReportView({ data, isLoading }) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         <Stat icon={Users}          label="Team members" value={totals.users} tone="bg-slate-50 text-slate-700" />
-        <Stat icon={ListTodo}       label="Total to-dos" value={totals.total} tone="bg-emerald-50 text-emerald-700" />
-        <Stat icon={CheckCircle2}   label="Completed"   value={totals.completed} tone="bg-emerald-50 text-emerald-700" />
+        <Stat icon={ListTodo}       label="Total to-dos" value={totals.total} tone="bg-brand-50 text-brand-700" />
+        <Stat icon={CheckCircle2}   label="Completed"   value={totals.completed} tone="bg-brand-50 text-brand-700" />
         <Stat icon={Clock}          label="Pending"     value={totals.pending} tone="bg-amber-50 text-amber-700" />
         <Stat icon={AlertTriangle}  label="Overdue"     value={totals.overdue} tone="bg-red-50 text-red-700" />
       </div>
 
-      <div className="card overflow-hidden">
+      <div className="panel overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500">
+          <thead className="bg-slate-50 text-xs text-slate-500">
             <tr>
               <th className="text-left px-4 py-3 font-semibold">User</th>
               <th className="text-left px-4 py-3 font-semibold">Role</th>
@@ -270,13 +269,13 @@ function ReportView({ data, isLoading }) {
                 <td className="px-4 py-3 text-xs text-slate-500 capitalize">{u.role}</td>
                 <td className="px-4 py-3 text-right text-slate-900">{u.total_todos}</td>
                 <td className="px-4 py-3 text-right text-amber-700">{u.pending_todos}</td>
-                <td className="px-4 py-3 text-right text-emerald-700">{u.in_progress_todos}</td>
-                <td className="px-4 py-3 text-right text-emerald-700">{u.completed_todos}</td>
+                <td className="px-4 py-3 text-right text-brand-700">{u.in_progress_todos}</td>
+                <td className="px-4 py-3 text-right text-brand-700">{u.completed_todos}</td>
                 <td className="px-4 py-3 text-right text-red-700">{u.overdue_todos}</td>
                 <td className="px-4 py-3 text-right">
                   <div className="flex items-center justify-end gap-2">
                     <div className="w-20 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                      <div className="h-full bg-emerald-500" style={{ width: `${u.completion_rate}%` }} />
+                      <div className="h-full bg-brand-500" style={{ width: `${u.completion_rate}%` }} />
                     </div>
                     <span className="text-xs font-medium text-slate-700 w-10 text-right">{u.completion_rate}%</span>
                   </div>
@@ -292,11 +291,11 @@ function ReportView({ data, isLoading }) {
 
 function Stat({ icon: Icon, label, value, tone }) {
   return (
-    <div className="card p-4">
+    <div className="panel p-4">
       <div className={`h-8 w-8 rounded-lg ${tone} grid place-items-center mb-2`}>
         <Icon size={14} />
       </div>
-      <div className="text-xs text-slate-500 uppercase tracking-wider font-semibold">{label}</div>
+      <div className="text-xs text-slate-500 font-semibold">{label}</div>
       <div className="text-2xl font-semibold text-slate-900 mt-0.5">{value ?? 0}</div>
     </div>
   );
@@ -332,20 +331,21 @@ function AssignModal({ open, onClose, users }) {
       {open && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          data-modal role="dialog" aria-modal="true"
+ className="fixed inset-0 z-50 grid place-items-center p-4 bg-ink/60"
           onClick={onClose}
         >
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', damping: 22, stiffness: 280 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass w-full max-w-md rounded-2xl p-6"
+            className="dialog w-full max-w-md"
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <ListTodo size={18} className="text-emerald-500" /> Assign to-do
+                <ListTodo size={18} className="text-brand-500" /> Assign to-do
               </h2>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
+              <button onClick={onClose} className="tap hover:bg-slate-200/60 text-slate-500" aria-label="Close"><X size={18} /></button>
             </div>
 
             <div className="space-y-3">
@@ -383,8 +383,8 @@ function AssignModal({ open, onClose, users }) {
             )}
 
             <div className="mt-5 flex items-center justify-end gap-2">
-              <button onClick={onClose} className="btn-secondary">Cancel</button>
-              <button onClick={() => create.mutate()} disabled={!valid || create.isPending} className="btn-primary disabled:opacity-50">
+              <button onClick={onClose} className="btn">Cancel</button>
+              <button onClick={() => create.mutate()} disabled={!valid || create.isPending} className="btn-main disabled:opacity-50">
                 {create.isPending ? 'Assigning…' : 'Assign to-do'}
               </button>
             </div>
@@ -395,12 +395,12 @@ function AssignModal({ open, onClose, users }) {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+const inputCls = 'field';
 
 function Field({ label, children }) {
   return (
     <div>
-      <label className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">{label}</label>
+      <label className="block text-xs font-medium text-slate-500 mb-1.5">{label}</label>
       {children}
     </div>
   );

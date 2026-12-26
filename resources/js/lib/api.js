@@ -137,3 +137,21 @@ export const PRINT_URL = (ticketId) => {
   const token = localStorage.getItem('packrs_token') ?? '';
   return `${base}/tickets/${ticketId}/print?token=${encodeURIComponent(token)}`;
 };
+
+/** What runs by itself: the link to accounting, the vendors' problems, and which one becomes whose ticket. */
+export const automationApi = {
+  get:     ()              => api.get('/automation').then((r) => r.data),
+  update:  (payload)       => api.patch('/automation', payload).then((r) => r.data),
+  link:    (payload)       => api.post('/automation/link', payload).then((r) => r.data),
+  readNow: ()              => api.post('/automation/read-now').then((r) => r.data),
+  rule:    (kind, payload) => api.patch(`/automation/rules/${kind}`, payload).then((r) => r.data),
+};
+
+export const careApi = {
+  problems:      ()        => api.get('/problems').then((r) => r.data),
+  makeTicket:    (id)      => api.post(`/problems/${id}/ticket`).then((r) => r.data),
+  settle:        (id)      => api.post(`/problems/${id}/settle`).then((r) => r.data),
+  vendor:        (id)      => api.get(`/vendors/${id}/care`).then((r) => r.data),
+  ticketParcels: (id)      => api.get(`/tickets/${id}/parcels`).then((r) => r.data),
+  findParcels:   (numbers) => api.get('/parcels', { params: { numbers } }).then((r) => r.data),
+};

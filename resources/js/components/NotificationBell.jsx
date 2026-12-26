@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Bell, CheckCheck, Ticket, MessageCircle, MessageSquare, ListTodo, AtSign, UserCheck } from 'lucide-react';
 import { notificationsApi } from '../lib/api';
+import Icon from './Icon';
+import { topButton } from './ui';
 
 const TYPE_ICONS = {
   'ticket.created':    Ticket,
@@ -16,8 +18,8 @@ const TYPE_ICONS = {
 };
 
 const TYPE_TONES = {
-  'ticket.created':    'bg-emerald-100 text-emerald-700',
-  'ticket.assigned':   'bg-emerald-100 text-emerald-700',
+  'ticket.created':    'bg-brand-100 text-brand-700',
+  'ticket.assigned':   'bg-brand-100 text-brand-700',
   'ticket.commented':  'bg-slate-100 text-slate-700',
   'ticket.mentioned':  'bg-amber-100 text-amber-700',
   'todo.assigned':     'bg-purple-100 text-purple-700',
@@ -67,12 +69,14 @@ export default function NotificationBell() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="relative p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+        className={topButton}
+        aria-label="Notifications"
+        aria-expanded={open}
         title="Notifications"
       >
-        <Bell size={18} />
+        <Icon name="bell" />
         {unread > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-[9px] font-bold text-white grid place-items-center">
+          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-xs font-bold text-white grid place-items-center">
             {unread > 99 ? '99+' : unread}
           </span>
         )}
@@ -85,14 +89,14 @@ export default function NotificationBell() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.12 }}
-            className="absolute bottom-0 left-full ml-2 w-[380px] max-h-[520px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 flex flex-col"
+            className="absolute right-0 top-full mt-2 w-[min(380px,calc(100vw-1.5rem))] max-h-[min(520px,70vh)] bg-surface rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50 flex flex-col"
           >
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
               <div className="font-semibold text-slate-900 text-sm">Notifications</div>
               {unread > 0 && (
                 <button
                   onClick={() => readAll.mutate()}
-                  className="text-[11px] text-emerald-600 font-medium hover:text-emerald-700 inline-flex items-center gap-1"
+                  className="text-xs text-brand-600 font-medium hover:text-brand-700 inline-flex items-center gap-1"
                 >
                   <CheckCheck size={12} /> Mark all read
                 </button>
@@ -101,7 +105,7 @@ export default function NotificationBell() {
 
             <div className="overflow-y-auto flex-1">
               {items.length === 0 ? (
-                <div className="px-4 py-10 text-center text-xs text-slate-500 italic">
+                <div className="px-4 py-10 text-center text-xs text-slate-500">
                   You're all caught up.
                 </div>
               ) : (
@@ -113,7 +117,7 @@ export default function NotificationBell() {
                     <button
                       key={n.id}
                       onClick={() => click(n)}
-                      className={`w-full text-left px-4 py-3 flex items-start gap-3 border-b border-slate-50 hover:bg-slate-50 transition-colors ${isUnread ? 'bg-emerald-50/30' : ''}`}
+                      className={`w-full text-left px-4 py-3 flex items-start gap-3 border-b border-slate-50 hover:bg-slate-50 transition-colors ${isUnread ? 'bg-brand-50/30' : ''}`}
                     >
                       <div className={`h-8 w-8 rounded-lg grid place-items-center shrink-0 ${isUnread ? tone : 'bg-slate-100 text-slate-500'}`}>
                         <Icon size={14} />
@@ -123,10 +127,10 @@ export default function NotificationBell() {
                           <div className={`text-sm ${isUnread ? 'font-semibold text-slate-900' : 'text-slate-700'} truncate flex-1`}>
                             {n.title}
                           </div>
-                          {isUnread && <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1.5 shrink-0" />}
+                          {isUnread && <span className="w-2 h-2 rounded-full bg-brand-500 mt-1.5 shrink-0" />}
                         </div>
                         {n.body && <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.body}</div>}
-                        <div className="text-[10px] text-slate-400 mt-1">
+                        <div className="text-xs text-slate-500 mt-1">
                           {n.actor?.name ?? 'System'} · {relativeTime(n.created_at)}
                         </div>
                       </div>

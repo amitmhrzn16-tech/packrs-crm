@@ -1,37 +1,26 @@
+import plugin from 'tailwindcss/plugin';
+import { palette, steps } from './resources/js/palette.js';
+
+/** The look of the Packrs marketing system. Read .claude/skills/packrs-support-design/SKILL.md before changing it. */
 /** @type {import('tailwindcss').Config} */
 export default {
-    content: [
-        './resources/views/**/*.blade.php',
-        './resources/**/*.{js,jsx}',
-    ],
-    theme: {
-        extend: {
-            fontFamily: {
-                sans: ['Inter', 'system-ui', 'sans-serif'],
-            },
-            colors: {
-                brand: {
-                    50:  '#ecfdf5',
-                    100: '#d1fae5',
-                    500: '#3ecf8e',
-                    600: '#2eb87a',
-                    700: '#1f9b65',
-                },
-            },
-            boxShadow: {
-                card: '0 1px 2px 0 rgb(15 23 42 / 0.04), 0 1px 3px 0 rgb(15 23 42 / 0.06)',
-                'card-hover': '0 10px 30px -8px rgb(15 23 42 / 0.15)',
-            },
-            keyframes: {
-                shimmer: {
-                    '0%': { backgroundPosition: '-400px 0' },
-                    '100%': { backgroundPosition: '400px 0' },
-                },
-            },
-            animation: {
-                shimmer: 'shimmer 1.4s linear infinite',
-            },
-        },
+  darkMode: 'class',
+  content: ['./resources/views/spa.blade.php', './resources/**/*.{js,jsx}'],
+  theme: {
+    extend: {
+      colors: {
+        ...palette,
+        // Ink and sun carry the brand; teal marks a link. Green, amber and red say how things are.
+        ink: '#071631',
+        sun: { DEFAULT: '#ffd91a', deep: '#e9bd00', pale: '#fff6c9' },
+        press: { DEFAULT: 'rgb(var(--press) / <alpha-value>)', over: 'rgb(var(--press-over) / <alpha-value>)' },
+        onpress: 'rgb(var(--onpress) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+      },
+      borderRadius: { md: '0.6rem', lg: '0.7rem', xl: '0.9rem', '2xl': '1.25rem' },
+      fontSize: { xs: ['0.8125rem', '1.15rem'], sm: ['0.9375rem', '1.35rem'] },
+      fontFamily: { sans: ['Anek Latin', 'Noto Sans Devanagari', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
     },
-    plugins: [],
+  },
+  plugins: [plugin(({ addBase }) => addBase(steps))],
 };

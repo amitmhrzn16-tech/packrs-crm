@@ -27,7 +27,7 @@ export default function TicketView() {
   const ticket = detail.data?.data;
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1400px] mx-auto space-y-5">
+    <div className="page space-y-5">
       <Link
         to="/tickets"
         className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-slate-800"
@@ -36,11 +36,11 @@ export default function TicketView() {
       </Link>
 
       {detail.isLoading && (
-        <div className="card p-10 text-center text-sm text-slate-500">Loading ticket…</div>
+        <div className="panel p-10 text-center text-sm text-slate-500">Loading ticket…</div>
       )}
 
       {detail.isError && (
-        <div className="card p-10 text-center text-sm text-red-600">Could not load this ticket.</div>
+        <div className="panel p-10 text-center text-sm text-red-600">Could not load this ticket.</div>
       )}
 
       {ticket && (

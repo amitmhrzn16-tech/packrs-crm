@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Slack, MessageSquare, Building2, Save, LogOut, KeyRound, Shield, Plus, Trash2, Lock, X, ListOrdered, ArrowUp, ArrowDown, Pencil, Check, Send, AlertCircle } from 'lucide-react';
 import { authApi, rolesApi, settingsApi, statusesApi } from '../lib/api';
+import { ask } from '../components/Ask';
 
 const DEFAULT_FORM = {
   org_name:          'Packrs Courier Co.',
@@ -71,12 +72,11 @@ export default function Settings() {
 
   return (
     <div className="p-6 lg:p-8 max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Settings</h1>
           <p className="text-sm text-slate-500">Integrations and notification rules for the operations team.</p>
         </div>
-        <button onClick={logout} className="btn-secondary text-red-600">
+        <button onClick={logout} className="btn text-red-600">
           <LogOut size={14} /> Sign out
         </button>
       </div>
@@ -99,19 +99,19 @@ export default function Settings() {
               type="button"
               onClick={() => { setTestResult(null); testSlack.mutate(); }}
               disabled={testSlack.isPending}
-              className="btn-secondary text-xs py-1.5 px-3 disabled:opacity-50"
+              className="btn disabled:opacity-50"
             >
               <Send size={13} /> {testSlack.isPending ? 'Sending…' : 'Send test message'}
             </button>
             {testResult && (
-              <span className={`text-xs inline-flex items-center gap-1 ${testResult.ok ? 'text-emerald-700' : 'text-red-600'}`}>
+              <span className={`text-xs inline-flex items-center gap-1 ${testResult.ok ? 'text-brand-700' : 'text-red-600'}`}>
                 {testResult.ok ? <Check size={12} /> : <AlertCircle size={12} />}
                 {testResult.message}
               </span>
             )}
           </div>
-          <p className="mt-2 text-[11px] text-slate-500">
-            Saves to the database — no .env redeploy needed. The test button posts a real message to the channel using whatever URL is currently in the field.
+          <p className="mt-2 text-xs text-slate-500">
+            Saved here at once. The test button posts a real message to the channel using whatever URL is currently in the field.
           </p>
         </Section>
 
@@ -142,7 +142,7 @@ export default function Settings() {
           {save.isSuccess && (
             <motion.span
               initial={{ opacity: 0, x: 6 }} animate={{ opacity: 1, x: 0 }}
-              className="text-sm text-emerald-600 font-medium"
+              className="text-sm text-brand-600 font-medium"
             >
               ✓ Saved
             </motion.span>
@@ -150,7 +150,7 @@ export default function Settings() {
           {save.isError && (
             <span className="text-sm text-red-600">{save.error?.response?.data?.message ?? 'Save failed.'}</span>
           )}
-          <button type="submit" className="btn-primary" disabled={save.isPending}>
+          <button type="submit" className="btn-main" disabled={save.isPending}>
             <Save size={16} /> {save.isPending ? 'Saving…' : 'Save changes'}
           </button>
         </div>
@@ -161,9 +161,9 @@ export default function Settings() {
 
 function Section({ icon: Icon, title, subtitle, children }) {
   return (
-    <div className="card p-6">
+    <div className="panel p-6">
       <div className="flex items-start gap-3 mb-5">
-        <div className="h-9 w-9 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center">
+        <div className="h-9 w-9 rounded-xl bg-brand-50 text-brand-600 grid place-items-center">
           <Icon size={18} />
         </div>
         <div>
@@ -180,14 +180,14 @@ function Grid({ children }) {
   return <div className="grid grid-cols-1 md:grid-cols-2 gap-4">{children}</div>;
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500';
+const inputCls = 'field';
 
 function Input({ label, span = false, icon: Icon, ...props }) {
   return (
     <label className={`block ${span ? 'md:col-span-2' : ''}`}>
-      <span className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">{label}</span>
+      <span className="block text-xs font-medium text-slate-500 mb-1.5">{label}</span>
       <div className="relative">
-        {Icon && <Icon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />}
+        {Icon && <Icon size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />}
         <input className={`${inputCls} ${Icon ? 'pl-9' : ''}`} {...props} />
       </div>
     </label>
@@ -198,8 +198,8 @@ function Toggle({ label, checked, onChange }) {
   return (
     <label className="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition-colors cursor-pointer">
       <span className="text-sm font-medium text-slate-800">{label}</span>
-      <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-emerald-600' : 'bg-slate-300'}`}>
-        <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transform transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
+      <span className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${checked ? 'bg-brand-600' : 'bg-slate-300'}`}>
+        <span className={`inline-block h-4 w-4 rounded-full bg-surface shadow transform transition-transform ${checked ? 'translate-x-4' : 'translate-x-0.5'}`} />
         <input type="checkbox" className="sr-only" checked={checked} onChange={onChange} />
       </span>
     </label>
@@ -223,31 +223,31 @@ function RolesManager() {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-slate-500">
           {roles.length} role{roles.length === 1 ? '' : 's'} · {permissions.length} permissions available
         </p>
-        <button type="button" onClick={() => setEditor({ open: true, role: null })} className="btn-secondary text-emerald-600">
+        <button type="button" onClick={() => setEditor({ open: true, role: null })} className="btn text-brand-600">
           <Plus size={14} /> New role
         </button>
       </div>
 
       <div className="space-y-2">
         {roles.map((r) => (
-          <div key={r.id} className="rounded-xl border border-slate-200 bg-white p-4">
+          <div key={r.id} className="rounded-xl border border-slate-200 bg-surface p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-slate-900">{r.label}</span>
-                  <code className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{r.name}</code>
+                  <code className="text-xs font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{r.name}</code>
                   {r.is_system && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded ring-1 ring-slate-200">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded ring-1 ring-slate-200">
                       <Lock size={9} /> System
                     </span>
                   )}
                 </div>
                 {r.description && <p className="text-xs text-slate-500 mt-1">{r.description}</p>}
-                <div className="text-[11px] text-slate-500 mt-2">
+                <div className="text-xs text-slate-500 mt-2">
                   {r.permission_ids?.length ?? 0} permission{(r.permission_ids?.length ?? 0) === 1 ? '' : 's'} · {r.users_count} user{r.users_count === 1 ? '' : 's'}
                 </div>
               </div>
@@ -255,15 +255,15 @@ function RolesManager() {
                 <button
                   type="button"
                   onClick={() => setEditor({ open: true, role: r })}
-                  className="text-xs px-2.5 py-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 font-medium"
+                  className="text-xs px-2.5 py-1.5 rounded-lg text-brand-600 hover:bg-brand-50 font-medium"
                 >
                   Edit permissions
                 </button>
                 {!r.is_system && r.users_count === 0 && (
                   <button
                     type="button"
-                    onClick={() => { if (confirm(`Delete role "${r.label}"?`)) del.mutate(r.id); }}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                    onClick={async () => { if (await ask(`Delete role "${r.label}"?`)) del.mutate(r.id); }}
+                    className="tap text-slate-500 hover:text-red-600 hover:bg-red-50"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -338,38 +338,39 @@ function RoleEditor({ open, role, permissions, onClose }) {
       {open && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          data-modal role="dialog" aria-modal="true"
+ className="fixed inset-0 z-50 grid place-items-center p-4 bg-ink/60"
           onClick={onClose}
         >
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', damping: 22, stiffness: 280 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass w-full max-w-2xl rounded-2xl p-6 max-h-[85vh] overflow-auto"
+            className="dialog w-full max-w-2xl max-h-[85vh] overflow-auto"
           >
             <div className="flex items-start justify-between mb-4">
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <Shield size={18} className="text-emerald-500" />
-                {editing ? `Edit role — ${role.label}` : 'Create role'}
+                <Shield size={18} className="text-brand-500" />
+                {editing ? `Edit role: ${role.label}` : 'Create role'}
               </h2>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500"><X size={18} /></button>
+              <button onClick={onClose} className="tap hover:bg-slate-200/60 text-slate-500" aria-label="Close"><X size={18} /></button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
               {!editing && (
                 <div>
-                  <label className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">Key</label>
+                  <label className="block text-xs font-medium text-slate-500 mb-1.5">Key</label>
                   <input
                     value={form.name}
                     onChange={(e) => setForm((f) => ({ ...f, name: e.target.value.toLowerCase() }))}
                     placeholder="e.g. dispatch_lead"
                     className={inputCls}
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">Lowercase letters, digits, underscores, hyphens.</p>
+                  <p className="text-xs text-slate-500 mt-1">Lowercase letters, digits, underscores, hyphens.</p>
                 </div>
               )}
               <div className={editing ? 'md:col-span-2' : ''}>
-                <label className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">Label</label>
+                <label className="block text-xs font-medium text-slate-500 mb-1.5">Label</label>
                 <input
                   value={form.label}
                   onChange={(e) => setForm((f) => ({ ...f, label: e.target.value }))}
@@ -377,7 +378,7 @@ function RoleEditor({ open, role, permissions, onClose }) {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">Description</label>
+                <label className="block text-xs font-medium text-slate-500 mb-1.5">Description</label>
                 <textarea
                   value={form.description}
                   onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
@@ -388,7 +389,7 @@ function RoleEditor({ open, role, permissions, onClose }) {
             </div>
 
             <div className="mb-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Module permissions</h3>
+              <h3 className="text-xs font-semibold text-slate-500 mb-2">Module permissions</h3>
               {adminLocked && (
                 <p className="text-xs text-amber-700 bg-amber-50 px-3 py-2 rounded-lg mb-3 inline-flex items-center gap-1.5">
                   <Lock size={11} /> The admin role automatically has every permission and can't be restricted.
@@ -399,7 +400,7 @@ function RoleEditor({ open, role, permissions, onClose }) {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {Object.entries(byModule).map(([module, perms]) => (
                 <div key={module} className="rounded-xl border border-slate-200 p-3">
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-2 capitalize">{module}</div>
+                  <div className="text-xs font-semibold text-slate-600 mb-2 capitalize">{module}</div>
                   <div className="space-y-1.5">
                     {perms.map((p) => {
                       const checked = adminLocked ? true : form.permission_ids.includes(p.id);
@@ -410,7 +411,7 @@ function RoleEditor({ open, role, permissions, onClose }) {
                             checked={checked}
                             disabled={adminLocked}
                             onChange={() => togglePerm(p.id)}
-                            className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                            className="rounded border-slate-300 text-brand-600"
                           />
                           <span>{p.label}</span>
                         </label>
@@ -430,12 +431,12 @@ function RoleEditor({ open, role, permissions, onClose }) {
             )}
 
             <div className="mt-5 flex items-center justify-end gap-2">
-              <button type="button" onClick={onClose} className="btn-secondary">Cancel</button>
+              <button type="button" onClick={onClose} className="btn">Cancel</button>
               <button
                 type="button"
                 onClick={() => save.mutate()}
                 disabled={!valid || save.isPending}
-                className="btn-primary disabled:opacity-50"
+                className="btn-main disabled:opacity-50"
               >
                 {save.isPending ? 'Saving…' : (editing ? 'Save changes' : 'Create role')}
               </button>
@@ -452,10 +453,10 @@ const STATUS_COLORS = ['slate', 'blue', 'indigo', 'violet', 'amber', 'emerald', 
 const swatch = {
   slate:    'bg-slate-100 text-slate-700 ring-slate-200',
   blue:     'bg-blue-100 text-blue-700 ring-blue-200',
-  indigo:   'bg-emerald-100 text-emerald-700 ring-emerald-200',
+  indigo:   'bg-brand-100 text-brand-700 ring-brand-200',
   violet:   'bg-violet-100 text-violet-700 ring-violet-200',
   amber:    'bg-amber-100 text-amber-700 ring-amber-200',
-  emerald:  'bg-emerald-100 text-emerald-700 ring-emerald-200',
+  emerald:  'bg-brand-100 text-brand-700 ring-brand-200',
   green:    'bg-green-100 text-green-700 ring-green-200',
   red:      'bg-red-100 text-red-700 ring-red-200',
   rose:     'bg-rose-100 text-rose-700 ring-rose-200',
@@ -532,8 +533,8 @@ function StatusesManager() {
         {statuses.map((s, idx) => {
           const isEditing = editingId === s.id;
           return (
-            <div key={s.id} className="rounded-xl border border-slate-200 bg-white p-3 flex items-center gap-3">
-              <div className="text-xs font-mono text-slate-400 w-6 text-right">{idx + 1}</div>
+            <div key={s.id} className="rounded-xl border border-slate-200 bg-surface p-3 flex items-center gap-3">
+              <div className="text-xs font-mono text-slate-500 w-6 text-right">{idx + 1}</div>
 
               {isEditing ? (
                 <>
@@ -546,12 +547,12 @@ function StatusesManager() {
                     }}
                     autoFocus
                     placeholder="Status name"
-                    className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs flex-1 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="field flex-1"
                   />
                   <select
                     value={editDraft.color}
                     onChange={(e) => setEditDraft((d) => ({ ...d, color: e.target.value }))}
-                    className="px-2 py-1 rounded-md border border-slate-200 bg-white text-xs w-28 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    className="field w-28"
                   >
                     {STATUS_COLORS.map((c) => (
                       <option key={c} value={c}>{c}</option>
@@ -563,9 +564,9 @@ function StatusesManager() {
                   <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-md ring-1 ${swatch[s.color] ?? swatch.slate}`}>
                     {s.label}
                   </span>
-                  <code className="text-[10px] font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{s.key}</code>
+                  <code className="text-xs font-mono text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">{s.key}</code>
                   {s.is_system && (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded ring-1 ring-slate-200">
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded ring-1 ring-slate-200">
                       <Lock size={9} /> System
                     </span>
                   )}
@@ -579,7 +580,7 @@ function StatusesManager() {
                       type="button"
                       onClick={() => saveEdit(s.id)}
                       disabled={!editDraft.label.trim() || update.isPending}
-                      className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 disabled:opacity-40"
+                      className="tap text-brand-600 hover:bg-brand-50 disabled:opacity-40"
                       title="Save"
                     >
                       <Check size={14} />
@@ -587,7 +588,7 @@ function StatusesManager() {
                     <button
                       type="button"
                       onClick={() => setEditingId(null)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100"
+                      className="tap text-slate-500 hover:bg-slate-100"
                       title="Cancel"
                     >
                       <X size={14} />
@@ -599,7 +600,7 @@ function StatusesManager() {
                       type="button"
                       onClick={() => move(idx, -1)}
                       disabled={idx === 0 || reorder.isPending}
-                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                      className="tap text-slate-500 hover:bg-slate-100 disabled:opacity-30"
                       title="Move up"
                     >
                       <ArrowUp size={14} />
@@ -608,7 +609,7 @@ function StatusesManager() {
                       type="button"
                       onClick={() => move(idx, 1)}
                       disabled={idx === statuses.length - 1 || reorder.isPending}
-                      className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 disabled:opacity-30"
+                      className="tap text-slate-500 hover:bg-slate-100 disabled:opacity-30"
                       title="Move down"
                     >
                       <ArrowDown size={14} />
@@ -616,15 +617,15 @@ function StatusesManager() {
                     <button
                       type="button"
                       onClick={() => startEdit(s)}
-                      className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50"
+                      className="tap text-slate-500 hover:text-brand-600 hover:bg-brand-50"
                       title="Edit"
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       type="button"
-                      onClick={() => { if (confirm(`Delete status "${s.label}"?`)) remove.mutate(s.id); }}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50"
+                      onClick={async () => { if (await ask(`Delete status "${s.label}"?`)) remove.mutate(s.id); }}
+                      className="tap text-slate-500 hover:text-red-600 hover:bg-red-50"
                       title="Delete"
                     >
                       <Trash2 size={14} />
@@ -638,18 +639,18 @@ function StatusesManager() {
       </div>
 
       <div className="rounded-xl border border-dashed border-slate-300 p-3">
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Add status</div>
+        <div className="text-xs font-semibold text-slate-500 mb-2">Add status</div>
         <div className="flex flex-col sm:flex-row gap-2">
           <input
             value={draft.label}
             onChange={(e) => setDraft((d) => ({ ...d, label: e.target.value }))}
             placeholder="e.g. Waiting on customer"
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 flex-1"
+            className="field flex-1"
           />
           <select
             value={draft.color}
             onChange={(e) => setDraft((d) => ({ ...d, color: e.target.value }))}
-            className="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 sm:w-40"
+            className="field sm:w-40"
           >
             {STATUS_COLORS.map((c) => (
               <option key={c} value={c}>{c}</option>
@@ -659,7 +660,7 @@ function StatusesManager() {
             type="button"
             onClick={() => create.mutate()}
             disabled={!valid || create.isPending}
-            className="btn-primary disabled:opacity-50"
+            className="btn-main disabled:opacity-50"
           >
             <Plus size={14} /> {create.isPending ? 'Adding…' : 'Add'}
           </button>

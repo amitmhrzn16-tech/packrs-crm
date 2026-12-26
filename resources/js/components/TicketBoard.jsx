@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowUpRight, CheckCircle2, ChevronLeft, ChevronRight, Clock, Eye, Inbox, MessageSquare, Plus, Trash2, User as UserIcon, X } from 'lucide-react';
 import { authApi, ticketsApi } from '../lib/api';
 import { PriorityBadge, StatusBadge } from './StatusBadge';
+import { ask } from './Ask';
 
 const PAGE_SIZES = [25, 50, 75, 100];
 
@@ -37,7 +38,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
   });
 
   if (isLoading) return <BoardSkeleton />;
-  if (isError)   return <div className="card p-6 text-red-600">Failed to load tickets.</div>;
+  if (isError)   return <div className="panel p-6 text-red-600">Failed to load tickets.</div>;
 
   const tickets = data?.data ?? [];
   const meta = data?.meta ?? {};
@@ -70,19 +71,19 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
     });
   };
 
-  const runBulkDelete = () => {
+  const runBulkDelete = async () => {
     if (!selectionCount || bulkDelete.isPending) return;
-    if (!confirm(`Delete ${selectionCount} ticket(s) permanently? This cannot be undone.`)) return;
+    if (!await ask(`Delete ${selectionCount} ticket(s) permanently? This cannot be undone.`)) return;
     bulkDelete.mutate(Array.from(selectedIds));
   };
 
   return (
-    <div className={embedded ? '' : 'card overflow-hidden'}>
-      <div className="flex items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
+    <div className={embedded ? '' : 'panel overflow-hidden'}>
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-100">
         <div className="min-w-0">
-          <h2 className="text-base font-semibold text-slate-900">Ticket Board</h2>
+          <h2 className="font-semibold">Tickets</h2>
           <p className="text-xs text-slate-500">
-            Showing {from}–{to} of {total} · sorted by most recent
+            Showing {from}–{to} of {total}, newest first
           </p>
         </div>
         {canBulkDelete && (
@@ -114,10 +115,10 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
             type="checkbox"
             checked={allOnPageSelected}
             onChange={togglePage}
-            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            className="h-4 w-4 rounded border-slate-300 text-brand-600"
             aria-label="Select all on page"
           />
-          <span className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+          <span className="text-xs font-semibold text-slate-500">
             {allOnPageSelected ? 'Deselect all on this page' : 'Select all on this page'}
           </span>
         </div>
@@ -132,7 +133,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
       <ul className="divide-y divide-slate-100">
         {tickets.length === 0 && (
           <li className="px-6 py-14 text-center">
-            <div className="mx-auto h-14 w-14 rounded-2xl bg-emerald-50 text-emerald-500 grid place-items-center">
+            <div className="mx-auto h-14 w-14 rounded-2xl bg-brand-50 text-brand-500 grid place-items-center">
               <Inbox size={22} />
             </div>
             <p className="mt-3 text-sm font-medium text-slate-700">No tickets here yet</p>
@@ -145,7 +146,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onNewTicket(); }}
-                className="mt-4 btn-primary text-xs py-1.5 px-3"
+                className="mt-4 btn-main"
               >
                 <Plus size={13} /> Create your first ticket
               </button>
@@ -160,7 +161,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.18, delay: i * 0.015 }}
             onClick={() => onSelect?.(t)}
-            className={`px-5 py-3 cursor-pointer group hover:bg-slate-50 transition-colors ${selectedIds.has(t.id) ? 'bg-emerald-50/50' : ''}`}
+            className={`px-5 py-3 cursor-pointer group hover:bg-slate-50 transition-colors ${selectedIds.has(t.id) ? 'bg-brand-50/50' : ''}`}
           >
             {/* items-start so multi-line rows don't drift the right column up/down. */}
             <div className="flex items-start gap-3">
@@ -170,24 +171,24 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                   checked={selectedIds.has(t.id)}
                   onChange={() => toggleOne(t.id)}
                   onClick={(e) => e.stopPropagation()}
-                  className="mt-1 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-600 shrink-0"
                   aria-label={`Select ticket ${t.tracking_code}`}
                 />
               )}
 
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 min-w-0">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                   <PriorityBadge priority={t.priority} />
-                  <h3 className="font-medium text-slate-900 truncate group-hover:text-emerald-700 transition-colors">
-                    {t.subject}
+                  <h3 className="font-medium text-slate-900 break-words group-hover:text-brand-700 transition-colors">
+                    <button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); onSelect?.(t); }}>{t.subject}</button>
                   </h3>
-                  <span className="font-mono text-[11px] text-slate-400 shrink-0">{t.tracking_code}</span>
+                  <span className="font-mono text-xs text-slate-500 shrink-0">{t.tracking_code}</span>
                 </div>
 
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                   {t.vendor ? (
                     <span className="inline-flex items-center gap-1.5">
-                      <span className={`h-1.5 w-1.5 rounded-full ${t.vendor.type === 'client' ? 'bg-emerald-500' : 'bg-violet-500'}`} />
+                      <span className={`h-1.5 w-1.5 rounded-full ${t.vendor.type === 'client' ? 'bg-brand-500' : 'bg-violet-500'}`} />
                       <span className="font-semibold text-slate-700">{t.vendor.name}</span>
                     </span>
                   ) : (
@@ -198,8 +199,9 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                   <span className="inline-flex items-center gap-1 text-slate-500" title={t.created_at ? new Date(t.created_at).toLocaleString() : ''}>
                     <Clock size={11} />
                     <span className="font-medium text-slate-600">{formatDate(t.created_at)}</span>
-                    <span className="text-slate-400">· {formatRelative(t.created_at)}</span>
+                    <span className="text-slate-500">· {formatRelative(t.created_at)}</span>
                   </span>
+                  {t.automatic && <span className="font-medium text-brand-700">From WhatsApp{t.times > 1 ? `, ${t.times} times` : ''}</span>}
                   {t.comments_count > 0 && (
                     <span className="inline-flex items-center gap-1 text-slate-500">
                       <MessageSquare size={11} /> {t.comments_count}
@@ -207,9 +209,14 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                   )}
                 </div>
 
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:hidden">
+                  <StatusBadge status={t.status} />
+                  <span className="soft">{t.assignee?.name ?? 'Nobody has it'}</span>
+                </div>
+
                 {t.latest_comment?.comment && (
                   <p className="mt-1 text-xs text-slate-600 line-clamp-1 break-words">
-                    <span className="text-slate-400">
+                    <span className="text-slate-500">
                       {t.latest_comment.actor_name ? `${t.latest_comment.actor_name}: ` : '“'}
                     </span>
                     <span className="italic">{t.latest_comment.comment}</span>
@@ -225,11 +232,11 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                 <div className="min-w-0 flex items-center gap-1.5">
                   {t.assignee?.name ? (
                     <>
-                      <span className="h-5 w-5 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-600 shrink-0" />
+                      <span className="h-5 w-5 rounded-full bg-sun !text-ink shrink-0" />
                       <span className="text-slate-600 truncate">{t.assignee.name}</span>
                     </>
                   ) : (
-                    <span className="italic text-slate-400">Unassigned</span>
+                    <span className="text-slate-500">Unassigned</span>
                   )}
                 </div>
 
@@ -243,7 +250,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                     type="button"
                     onClick={(e) => { e.stopPropagation(); onSelect?.(t); }}
                     title="Open ticket"
-                    className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 opacity-0 group-hover:opacity-100 transition-opacity"
+                    className="tap text-slate-500 hover:text-brand-700 hover:bg-brand-50"
                   >
                     <Eye size={14} />
                   </button>
@@ -252,12 +259,12 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
                       type="button"
                       onClick={(e) => { e.stopPropagation(); onSelect?.(t); }}
                       title="Resolve ticket"
-                      className="p-1.5 rounded-lg text-emerald-600 hover:text-white hover:bg-emerald-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="tap text-brand-600 hover:bg-brand-50"
                     >
                       <CheckCircle2 size={14} />
                     </button>
                   )}
-                  <ArrowUpRight size={14} className="text-slate-300 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <ArrowUpRight size={14} className="text-slate-300" />
                 </div>
               </div>
             </div>
@@ -274,7 +281,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
             <select
               value={perPage}
               onChange={(e) => setPerPage(Number(e.target.value))}
-              className="py-1 pl-2 pr-7 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="field !w-auto"
             >
               {PAGE_SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
@@ -286,7 +293,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={currentPage <= 1}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn"
             >
               <ChevronLeft size={14} /> Prev
             </button>
@@ -294,7 +301,7 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
               type="button"
               onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
               disabled={currentPage >= lastPage}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="btn"
             >
               Next <ChevronRight size={14} />
             </button>
@@ -307,9 +314,9 @@ export default function TicketBoard({ onSelect, filters = {}, embedded = false, 
 
 function BoardSkeleton() {
   return (
-    <div className="card p-6 space-y-3">
+    <div className="panel p-6 space-y-3">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-14 rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 bg-[length:800px_100%] animate-shimmer" />
+        <div key={i} className="h-14 rounded-xl bg-slate-100 motion-safe:animate-pulse" />
       ))}
     </div>
   );

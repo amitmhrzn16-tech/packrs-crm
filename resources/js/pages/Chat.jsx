@@ -7,8 +7,8 @@ import { chatApi, usersApi } from '../lib/api';
 
 const ROLE_TONES = {
   admin:   'bg-red-100 text-red-700',
-  manager: 'bg-emerald-100 text-emerald-700',
-  agent:   'bg-emerald-100 text-emerald-700',
+  manager: 'bg-brand-100 text-brand-700',
+  agent:   'bg-brand-100 text-brand-700',
   rider:   'bg-amber-100 text-amber-700',
 };
 
@@ -43,30 +43,29 @@ export default function Chat() {
   };
 
   return (
-    <div className="p-6 lg:p-8 max-w-[1500px] mx-auto">
+    <div className="page">
       <div className="mb-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Team chat</h1>
-        <p className="text-sm text-slate-500">Internal channel for ops coordination. Use <code className="text-xs bg-slate-100 px-1 rounded">@name</code> to mention teammates.</p>
+        <p className="text-sm text-slate-500">For the team only. Write <code className="text-xs bg-slate-100 px-1 rounded">@name</code> to call somebody.</p>
       </div>
 
-      <div className="card overflow-hidden flex" style={{ height: 'calc(100vh - 220px)' }}>
-        <aside className="w-60 border-r border-slate-200 bg-slate-50/60 flex flex-col">
-          <div className="px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200">
+      <div className="panel flex h-[calc(100dvh-20rem)] min-h-[320px] flex-col overflow-hidden sm:h-[calc(100dvh-15rem)] sm:flex-row">
+        <aside className="flex shrink-0 flex-col border-b border-slate-200 bg-slate-50/60 sm:w-56 sm:border-b-0 sm:border-r">
+          <div className="hidden border-b border-slate-200 px-4 py-3 text-xs font-semibold text-slate-500 sm:block">
             Channels
           </div>
-          <div className="flex-1 overflow-y-auto p-2">
+          <div className="flex gap-1 overflow-auto p-2 sm:block sm:flex-1">
             {channels.map((c) => {
               const active = c.id === activeId;
               return (
                 <button
                   key={c.id}
                   onClick={() => setChannel(c.id)}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-left transition-colors ${active ? 'bg-emerald-100 text-emerald-800 font-medium' : 'text-slate-700 hover:bg-slate-100'}`}
+                  className={`flex min-h-[40px] shrink-0 items-center gap-2 px-3 py-2 sm:w-full rounded-lg text-sm text-left transition-colors ${active ? 'bg-brand-100 text-brand-800 font-medium' : 'text-slate-700 hover:bg-slate-100'}`}
                 >
                   <Hash size={14} className="shrink-0" />
                   <span className="truncate flex-1">{c.name}</span>
                   {c.unread_count > 0 && !active && (
-                    <span className="min-w-[18px] h-4 px-1 rounded-full bg-emerald-500 text-[9px] font-bold text-white grid place-items-center">
+                    <span className="min-w-[18px] h-4 px-1 rounded-full bg-press text-xs font-bold text-onpress grid place-items-center">
                       {c.unread_count > 99 ? '99+' : c.unread_count}
                     </span>
                   )}
@@ -76,12 +75,12 @@ export default function Chat() {
           </div>
         </aside>
 
-        <section className="flex-1 flex flex-col min-w-0">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="px-5 py-3 border-b border-slate-200 flex items-center gap-2">
-            <Hash size={16} className="text-slate-400" />
+            <Hash size={16} className="text-slate-500" />
             <div className="font-semibold text-slate-900">{activeChannel?.name ?? 'Select a channel'}</div>
             {activeChannel?.type === 'general' && (
-              <span className="text-[10px] font-semibold uppercase bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">Everyone</span>
+              <span className="text-xs font-semibold bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded">Everyone</span>
             )}
           </header>
 
@@ -99,7 +98,7 @@ function MessageList({ messages, isLoading }) {
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages.length]);
 
   if (isLoading) {
-    return <div className="flex-1 grid place-items-center text-sm text-slate-400">Loading messages…</div>;
+    return <div className="flex-1 grid place-items-center text-sm text-slate-500">Loading messages…</div>;
   }
   if (messages.length === 0) {
     return (
@@ -107,7 +106,7 @@ function MessageList({ messages, isLoading }) {
         <div>
           <MessageSquare size={32} className="text-slate-300 mx-auto mb-2" />
           <div className="text-sm font-medium text-slate-700">No messages yet</div>
-          <div className="text-xs text-slate-500 mt-1">Start the conversation — mention a teammate with @name.</div>
+          <div className="text-xs text-slate-500 mt-1">Start the conversation. Mention a teammate with @name.</div>
         </div>
       </div>
     );
@@ -125,7 +124,7 @@ function MessageList({ messages, isLoading }) {
             className={`flex gap-3 ${sameAuthor ? 'mt-1' : 'mt-4'}`}
           >
             {!sameAuthor ? (
-              <div className="h-9 w-9 rounded-full bg-gradient-to-br from-emerald-400 to-emerald-700 text-white font-semibold grid place-items-center text-xs shrink-0">
+              <div className="h-9 w-9 rounded-full bg-sun !text-ink text-white font-semibold grid place-items-center text-xs shrink-0">
                 {m.user?.name?.split(' ').map((n) => n[0]).slice(0, 2).join('') ?? '?'}
               </div>
             ) : (
@@ -136,11 +135,11 @@ function MessageList({ messages, isLoading }) {
                 <div className="flex items-center gap-2 mb-0.5">
                   <span className="font-semibold text-sm text-slate-900">{m.user?.name ?? 'Unknown'}</span>
                   {m.user?.role && (
-                    <span className={`text-[9px] font-semibold uppercase px-1.5 py-0.5 rounded ${ROLE_TONES[m.user.role] ?? 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`capitalize text-xs font-semibold px-1.5 py-0.5 rounded ${ROLE_TONES[m.user.role] ?? 'bg-slate-100 text-slate-600'}`}>
                       {m.user.role}
                     </span>
                   )}
-                  <span className="text-[10px] text-slate-400">{formatTime(m.created_at)}</span>
+                  <span className="text-xs text-slate-500">{formatTime(m.created_at)}</span>
                 </div>
               )}
               <div className="text-sm text-slate-800 whitespace-pre-wrap break-words">
@@ -160,14 +159,14 @@ function TicketCard({ ticket }) {
   return (
     <Link
       to={`/tickets/${ticket.id}`}
-      className="mt-2 inline-flex items-center gap-2 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 rounded-xl px-3 py-2 max-w-full transition-colors group"
+      className="mt-2 inline-flex items-center gap-2 bg-slate-50 hover:bg-brand-50 border border-slate-200 hover:border-brand-200 rounded-xl px-3 py-2 max-w-full transition-colors group"
     >
-      <div className="h-7 w-7 rounded-lg bg-emerald-100 text-emerald-600 grid place-items-center shrink-0">
+      <div className="h-7 w-7 rounded-lg bg-brand-100 text-brand-600 grid place-items-center shrink-0">
         <TicketIcon size={13} />
       </div>
       <div className="min-w-0">
-        <div className="font-mono text-[10px] text-slate-500">{ticket.tracking_code}</div>
-        <div className="text-xs font-medium text-slate-900 truncate group-hover:text-emerald-700">{ticket.subject}</div>
+        <div className="font-mono text-xs text-slate-500">{ticket.tracking_code}</div>
+        <div className="text-xs font-medium text-slate-900 truncate group-hover:text-brand-700">{ticket.subject}</div>
       </div>
     </Link>
   );
@@ -177,7 +176,7 @@ function renderBody(body) {
   const parts = body.split(/(@[a-zA-Z0-9._-]+)/g);
   return parts.map((p, i) =>
     p.startsWith('@')
-      ? <span key={i} className="bg-emerald-100 text-emerald-700 rounded px-1 font-medium">{p}</span>
+      ? <span key={i} className="bg-brand-100 text-brand-700 rounded px-1 font-medium">{p}</span>
       : <span key={i}>{p}</span>,
   );
 }
@@ -246,8 +245,8 @@ function Composer({ channelId, users }) {
   return (
     <form onSubmit={submit} className="border-t border-slate-200 p-3 relative">
       {mentionMatches.length > 0 && (
-        <div className="absolute bottom-full left-3 right-3 mb-1 bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 px-3 py-1.5 bg-slate-50 flex items-center gap-1">
+        <div className="absolute bottom-full left-3 right-3 mb-1 bg-surface rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+          <div className="text-xs font-semibold text-slate-500 px-3 py-1.5 bg-slate-50 flex items-center gap-1">
             <AtSign size={10} /> Mention a teammate
           </div>
           {mentionMatches.map((u) => (
@@ -257,12 +256,12 @@ function Composer({ channelId, users }) {
               onClick={() => pickMention(u)}
               className="w-full flex items-center gap-2 px-3 py-2 hover:bg-slate-50 text-left"
             >
-              <div className="h-6 w-6 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold grid place-items-center">
+              <div className="h-6 w-6 rounded-full bg-brand-100 text-brand-700 text-xs font-bold grid place-items-center">
                 {u.name.split(' ').map((n) => n[0]).slice(0, 2).join('')}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-medium text-slate-900 truncate">{u.name}</div>
-                <div className="text-[10px] text-slate-500 truncate">@{u.email.split('@')[0]} · {u.role}</div>
+                <div className="text-xs text-slate-500 truncate">@{u.email.split('@')[0]} · {u.role}</div>
               </div>
             </button>
           ))}
@@ -275,14 +274,14 @@ function Composer({ channelId, users }) {
           onChange={onChange}
           onKeyDown={onKeyDown}
           rows={1}
-          placeholder="Message #channel — use @ to mention"
-          className="flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          placeholder="Write a message, @ to mention somebody"
+          className="field min-w-0 flex-1 resize-none"
           style={{ maxHeight: 120 }}
         />
         <button
           type="submit"
           disabled={!body.trim() || send.isPending}
-          className="btn-primary disabled:opacity-40 h-[40px]"
+          aria-label="Send" className="btn-main"
         >
           <Send size={14} />
         </button>

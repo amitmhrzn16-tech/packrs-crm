@@ -38,7 +38,8 @@ export default function ResolutionModal({ ticket, open, onClose, onResolved }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          data-modal role="dialog" aria-modal="true"
+ className="fixed inset-0 z-50 grid place-items-center p-4 bg-ink/60"
           onClick={onClose}
         >
           <motion.div
@@ -47,17 +48,17 @@ export default function ResolutionModal({ ticket, open, onClose, onResolved }) {
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', damping: 22, stiffness: 280 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass w-full max-w-lg rounded-2xl p-6"
+            className="dialog w-full max-w-lg"
           >
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <CheckCircle2 size={18} className="text-emerald-500" />
+                  <CheckCircle2 size={18} className="text-brand-500" />
                   Resolve ticket
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">{ticket?.tracking_code} · {ticket?.subject}</p>
               </div>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500">
+              <button onClick={onClose} className="tap hover:bg-slate-200/60 text-slate-500">
                 <X size={18} />
               </button>
             </div>
@@ -66,7 +67,7 @@ export default function ResolutionModal({ ticket, open, onClose, onResolved }) {
             <select
               value={rootCause}
               onChange={(e) => setRootCause(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              className="field"
             >
               <option value="">Select the primary cause…</option>
               {ROOT_CAUSES.map((c) => (
@@ -80,15 +81,15 @@ export default function ResolutionModal({ ticket, open, onClose, onResolved }) {
               onChange={(e) => setNotes(e.target.value)}
               rows={4}
               placeholder="What was done to close this out? Include any follow-up actions."
-              className="w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              className="field"
             />
 
             <div className="mt-5 flex items-center justify-end gap-2">
-              <button onClick={onClose} className="btn-secondary">Cancel</button>
+              <button onClick={onClose} className="btn">Cancel</button>
               <button
                 onClick={() => resolve.mutate()}
                 disabled={!rootCause || resolve.isPending}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-main disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {resolve.isPending ? 'Resolving…' : 'Close ticket'}
               </button>

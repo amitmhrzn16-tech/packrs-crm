@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Ticket as TicketIcon, Inbox, CheckCircle2, Clock, Inbox as InboxIcon, Archive, Flame } from 'lucide-react';
 import PageHeader from '../components/PageHeader';
 import TicketStatTile from '../components/TicketStatTile';
@@ -27,12 +27,14 @@ function isoDays(daysAgo) {
 
 export default function Tickets() {
   const navigate = useNavigate();
+  const [address] = useSearchParams();
   const [bucket, setBucket]     = useState('active');
   const [period, setPeriod]     = useState('30d');
   const [query, setQuery]       = useState('');
   const [status, setStatus]     = useState('');
   const [vendor, setVendor]     = useState('');
-  const [priority, setPriority] = useState('');
+  const [priority, setPriority] = useState(() => address.get('priority') ?? '');
+  const [made, setMade] = useState(false);
   const [newOpen, setNewOpen]   = useState(false);
 
   const days = PERIODS.find((p) => p.id === period)?.days ?? 30;
@@ -56,10 +58,9 @@ export default function Tickets() {
   const togglePriority = (p) => setPriority((curr) => (curr === p ? '' : p));
 
   return (
-    <div className="p-6 lg:p-8 space-y-5 max-w-[1600px] mx-auto">
+    <div className="page space-y-5">
       <PageHeader
-        title="Tickets"
-        subtitle="Every support request across the network — filter, assign, and close."
+        subtitle="Every problem, who has it, and what is left to do."
         query={query} setQuery={setQuery}
         status={bucket === 'resolved' ? '' : status}
         setStatus={bucket === 'resolved' ? () => {} : setStatus}
@@ -71,7 +72,7 @@ export default function Tickets() {
       />
 
       {/* Period selector */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-700">Performance · {PERIODS.find((p) => p.id === period)?.label}</h2>
         <div className="inline-flex rounded-xl bg-slate-100 p-0.5">
           {PERIODS.map((p) => (
@@ -80,8 +81,8 @@ export default function Tickets() {
               type="button"
               onClick={() => setPeriod(p.id)}
               className={`px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
-                period === p.id ? 'bg-white shadow-sm text-emerald-700' : 'text-slate-500 hover:text-slate-800'
-              }`}
+ period === p.id ? 'bg-surface text-brand-700' : 'text-slate-500 hover:text-slate-800'
+ }`}
             >
               {p.label}
             </button>
@@ -135,8 +136,8 @@ export default function Tickets() {
         rate={stats.resolution_percent}
       />
 
-      <div className="card overflow-hidden">
-        <div className="flex items-center gap-1 px-2 pt-2 border-b border-slate-100">
+      <div className="panel overflow-hidden">
+        <div className="flex flex-wrap items-center gap-1 border-b px-2 pt-2 border-slate-100">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = bucket === t.id;
@@ -146,17 +147,20 @@ export default function Tickets() {
                 type="button"
                 onClick={() => setBucket(t.id)}
                 className={`relative inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${
-                  active ? 'text-emerald-700 bg-emerald-50/50' : 'text-slate-500 hover:text-slate-800'
-                }`}
+ active ? 'text-brand-700 bg-brand-50/50' : 'text-slate-500 hover:text-slate-800'
+ }`}
               >
                 <Icon size={14} />
                 {t.label}
                 {active && (
-                  <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-emerald-600 rounded-full" />
+                  <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-brand-600 rounded-full" />
                 )}
               </button>
             );
           })}
+          <label className="ml-auto flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium">
+            <input type="checkbox" checked={made} onChange={(e) => setMade(e.target.checked)} className="h-4 w-4" /> From WhatsApp
+          </label>
         </div>
 
         <TicketBoard
@@ -169,6 +173,7 @@ export default function Tickets() {
             ...(bucket === 'active' && status && { status }),
             ...(vendor    && { vendor }),
             ...(priority  && { priority }),
+            ...(made      && { automatic: 1 }),
           }}
         />
       </div>
@@ -182,22 +187,22 @@ export default function Tickets() {
 function ResolutionBar({ avgResolution, rate }) {
   const pct = Math.max(0, Math.min(100, Number(rate) || 0));
   return (
-    <div className="card p-4 flex items-center gap-4 flex-wrap">
+    <div className="panel p-4 flex items-center gap-4 flex-wrap">
       <div className="flex items-center gap-2 text-sm">
         <Clock size={15} className="text-slate-500" />
         <span className="text-slate-500">Avg. resolution</span>
-        <span className="font-semibold text-slate-900">{avgResolution ?? '—'}</span>
+        <span className="font-semibold text-slate-900">{avgResolution ?? 'None yet'}</span>
       </div>
       <div className="h-4 w-px bg-slate-200 hidden sm:block" />
       <div className="flex-1 flex items-center gap-3 min-w-[200px]">
         <span className="text-sm text-slate-500">Resolution rate</span>
         <div className="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
           <div
-            className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 transition-all"
+            className="h-full bg-brand-600 transition-colors"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span className="text-sm font-semibold text-emerald-700 tabular-nums w-12 text-right">{pct.toFixed(0)}%</span>
+        <span className="text-sm font-semibold text-brand-700 tabular-nums w-12 text-right">{pct.toFixed(0)}%</span>
       </div>
     </div>
   );

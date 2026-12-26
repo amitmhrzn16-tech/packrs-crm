@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 
 const TONES = {
-  emerald: { bg: 'bg-emerald-50', text: 'text-emerald-600', stroke: 'stroke-emerald-500', fill: 'fill-emerald-100' },
+  emerald: { bg: 'bg-brand-50', text: 'text-brand-600', stroke: 'stroke-brand-500', fill: 'fill-brand-100' },
   amber:   { bg: 'bg-amber-50',   text: 'text-amber-600',   stroke: 'stroke-amber-500',   fill: 'fill-amber-100'   },
   red:     { bg: 'bg-red-50',     text: 'text-red-600',     stroke: 'stroke-red-500',     fill: 'fill-red-100'     },
   indigo:  { bg: 'bg-indigo-50',  text: 'text-indigo-600',  stroke: 'stroke-indigo-500',  fill: 'fill-indigo-100'  },
@@ -27,20 +27,19 @@ export default function TicketStatTile({
     <motion.button
       type="button"
       onClick={onClick}
-      whileHover={{ y: -2 }}
       whileTap={{ scale: 0.98 }}
       transition={{ type: 'spring', stiffness: 280, damping: 22 }}
-      className={`card text-left p-4 w-full overflow-hidden transition-all ${active ? 'ring-2 ring-emerald-400 shadow-card-hover' : 'hover:shadow-card-hover'} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`panel text-left p-4 w-full overflow-hidden transition-colors ${active ? 'ring-2 ring-brand-400' : ''} ${onClick ? 'cursor-pointer' : 'cursor-default'}`}
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="text-[11px] font-medium uppercase tracking-wider text-slate-500 truncate">{label}</p>
+          <p className="text-xs font-medium text-slate-500 truncate">{label}</p>
           <p className="mt-1.5 text-2xl font-bold text-slate-900 tabular-nums leading-none">
             {typeof value === 'number' ? display : value}
           </p>
-          <div className="mt-1 flex items-center gap-2 text-[11px]">
+          <div className="mt-1 flex items-center gap-2 text-xs">
             {delta && (
-              <span className={`font-semibold ${delta.startsWith('-') ? 'text-red-600' : 'text-emerald-600'}`}>
+              <span className={`font-semibold ${delta.startsWith('-') ? 'text-red-600' : 'text-brand-600'}`}>
                 {delta}
               </span>
             )}

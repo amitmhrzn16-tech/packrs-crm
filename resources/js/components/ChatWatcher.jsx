@@ -6,8 +6,8 @@ import { playChatBlip, playMentionBeep } from '../lib/audio';
 
 /**
  * Background poller for chat:
- *  - new messages anywhere → soft "blip"
- *  - new @-mention notification → louder triple-tone
+ *  - new messages anywhere: soft "blip"
+ *  - new @-mention notification: louder triple-tone
  *
  * Suppressed while the user is on /chat (they're already looking at it).
  */

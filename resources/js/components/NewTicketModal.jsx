@@ -73,30 +73,31 @@ export default function NewTicketModal({ open, onClose }) {
       {open && (
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 grid place-items-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          data-modal role="dialog" aria-modal="true"
+ className="fixed inset-0 z-50 grid place-items-center p-4 bg-ink/60"
           onClick={onClose}
         >
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ type: 'spring', damping: 22, stiffness: 280 }}
             onClick={(e) => e.stopPropagation()}
-            className="glass w-full max-w-2xl rounded-2xl p-6 max-h-[90vh] overflow-y-auto"
+            className="dialog w-full max-w-2xl max-h-[90vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between mb-5">
               <div>
                 <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                  <Plus size={18} className="text-emerald-500" /> New support ticket
+                  <Plus size={18} className="text-brand-500" /> New support ticket
                 </h2>
                 <p className="text-xs text-slate-500 mt-0.5">Capture a courier escalation and dispatch it.</p>
               </div>
-              <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500">
+              <button onClick={onClose} className="tap hover:bg-slate-200/60 text-slate-500">
                 <X size={18} />
               </button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <Field label="Subject" span>
-                <input value={form.subject} onChange={set('subject')} className={inputCls} placeholder="Delayed delivery — customer escalation" />
+                <input value={form.subject} onChange={set('subject')} className={inputCls} placeholder="Delayed delivery, customer escalation" />
               </Field>
               <Field label="Priority">
                 <select value={form.priority} onChange={set('priority')} className={inputCls}>
@@ -146,11 +147,11 @@ export default function NewTicketModal({ open, onClose }) {
             )}
 
             <div className="mt-5 flex items-center justify-end gap-2">
-              <button onClick={onClose} className="btn-secondary">Cancel</button>
+              <button onClick={onClose} className="btn">Cancel</button>
               <button
                 onClick={() => create.mutate()}
                 disabled={!valid || create.isPending}
-                className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
+                className="btn-main disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {create.isPending ? 'Creating…' : 'Create ticket'}
               </button>
@@ -162,7 +163,7 @@ export default function NewTicketModal({ open, onClose }) {
   );
 }
 
-const inputCls = 'w-full rounded-xl border border-slate-200 bg-white/70 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent';
+const inputCls = 'w-full rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-sm';
 
 function VendorCombobox({ vendors, value, onChange }) {
   const [open, setOpen] = useState(false);
@@ -226,7 +227,7 @@ function VendorCombobox({ vendors, value, onChange }) {
   const display = open
     ? query
     : (selected
-        ? `${selected.name}${selected.full_name && selected.full_name !== selected.name ? ` — ${selected.full_name}` : ''}`
+        ? `${selected.name}${selected.full_name && selected.full_name !== selected.name ? `, ${selected.full_name}` : ''}`
         : '');
 
   return (
@@ -239,7 +240,7 @@ function VendorCombobox({ vendors, value, onChange }) {
         onFocus={() => setOpen(true)}
         onClick={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        placeholder="Type to search or pick — Walk-in if blank"
+        placeholder="Search and pick, or leave empty for a walk-in"
         autoComplete="off"
         className={`${inputCls} pr-9`}
       />
@@ -247,7 +248,7 @@ function VendorCombobox({ vendors, value, onChange }) {
         type="button"
         tabIndex={-1}
         onClick={() => setOpen((o) => !o)}
-        className="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-400 hover:text-slate-600"
+        className="absolute inset-y-0 right-0 px-2.5 flex items-center text-slate-500 hover:text-slate-600"
         aria-label="Toggle vendors"
       >
         <ChevronDown size={16} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
@@ -256,19 +257,19 @@ function VendorCombobox({ vendors, value, onChange }) {
       {open && (
         <ul
           role="listbox"
-          className="absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-white shadow-lg py-1"
+          className="absolute z-30 left-0 right-0 mt-1 max-h-64 overflow-auto rounded-xl border border-slate-200 bg-surface shadow-lg py-1"
         >
           <li
             role="option"
             aria-selected={highlight === 0}
             onMouseDown={(e) => { e.preventDefault(); pick(null); }}
             onMouseEnter={() => setHighlight(0)}
-            className={`px-3 py-2 cursor-pointer text-sm italic ${highlight === 0 ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
+            className={`px-3 py-2 cursor-pointer text-sm ${highlight === 0 ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
           >
-            — Walk-in (no linked vendor) —
+            Walk-in, no vendor
           </li>
           {filtered.length === 0 && (
-            <li className="px-3 py-2 text-xs text-slate-400">No matches for &ldquo;{query}&rdquo;.</li>
+            <li className="px-3 py-2 text-xs text-slate-500">No matches for &ldquo;{query}&rdquo;.</li>
           )}
           {filtered.map((v, i) => {
             const idx = i + 1;
@@ -279,16 +280,16 @@ function VendorCombobox({ vendors, value, onChange }) {
                 aria-selected={highlight === idx}
                 onMouseDown={(e) => { e.preventDefault(); pick(v); }}
                 onMouseEnter={() => setHighlight(idx)}
-                className={`px-3 py-2 cursor-pointer flex items-center gap-2 ${highlight === idx ? 'bg-emerald-50' : 'hover:bg-slate-50'}`}
+                className={`px-3 py-2 cursor-pointer flex items-center gap-2 ${highlight === idx ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
               >
-                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${v.type === 'client' ? 'bg-emerald-500' : 'bg-violet-500'}`} />
+                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${v.type === 'client' ? 'bg-brand-500' : 'bg-violet-500'}`} />
                 <div className="min-w-0">
                   <div className="text-sm font-medium text-slate-900 truncate">{v.name}</div>
                   {v.full_name && v.full_name !== v.name && (
-                    <div className="text-[11px] text-slate-500 truncate">{v.full_name}</div>
+                    <div className="text-xs text-slate-500 truncate">{v.full_name}</div>
                   )}
                 </div>
-                <span className="ml-auto text-[10px] uppercase tracking-wider text-slate-400">
+                <span className="ml-auto text-xs text-slate-500">
                   {v.type === 'client' ? 'Client' : 'Vendor'}
                 </span>
               </li>
@@ -303,7 +304,7 @@ function VendorCombobox({ vendors, value, onChange }) {
 function Field({ label, span = false, children }) {
   return (
     <label className={`block ${span ? 'md:col-span-2' : ''}`}>
-      <span className="block text-xs font-medium uppercase tracking-wider text-slate-500 mb-1.5">{label}</span>
+      <span className="block text-xs font-medium text-slate-500 mb-1.5">{label}</span>
       {children}
     </label>
   );

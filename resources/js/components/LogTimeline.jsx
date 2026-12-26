@@ -5,18 +5,18 @@ import {
 
 const EVENT_META = {
   created:           { icon: CirclePlus,      color: 'bg-slate-500',   label: 'Ticket created' },
-  assigned:          { icon: UserCheck,       color: 'bg-emerald-500',  label: 'Assigned' },
+  assigned:          { icon: UserCheck,       color: 'bg-brand-500',  label: 'Assigned' },
   status_changed:    { icon: RefreshCcw,      color: 'bg-blue-500',    label: 'Status changed' },
   priority_changed:  { icon: Flag,            color: 'bg-orange-500',  label: 'Priority changed' },
   comment:           { icon: MessageSquare,   color: 'bg-slate-700',   label: 'Comment' },
   notification_sent: { icon: Bell,            color: 'bg-amber-500',   label: 'Notification sent' },
-  resolved:          { icon: CheckCircle2,    color: 'bg-emerald-500', label: 'Resolved' },
+  resolved:          { icon: CheckCircle2,    color: 'bg-brand-500', label: 'Resolved' },
   reopened:          { icon: AlertTriangle,   color: 'bg-red-500',     label: 'Reopened' },
 };
 
 export default function LogTimeline({ logs = [] }) {
   if (!logs.length) {
-    return <p className="text-sm text-slate-500 italic">No activity yet.</p>;
+    return <p className="text-sm text-slate-500">No activity yet.</p>;
   }
 
   const ordered = [...logs].sort((a, b) => {
@@ -46,7 +46,7 @@ export default function LogTimeline({ logs = [] }) {
           >
             {/* Icon column with running line */}
             <div className="flex flex-col items-center shrink-0 self-stretch">
-              <span className={`h-7 w-7 rounded-full ${meta.color} text-white grid place-items-center shadow-sm`}>
+              <span className={`h-7 w-7 rounded-full ${meta.color} text-surface grid place-items-center`}>
                 <Icon size={13} />
               </span>
               {!isLast && <span aria-hidden className="mt-1 flex-1 w-px bg-slate-200" />}
@@ -60,8 +60,8 @@ export default function LogTimeline({ logs = [] }) {
                   {(log.from_value || log.to_value) && !['comment', 'assigned'].includes(log.event) && (
                     <div className="mt-1 flex flex-wrap items-center gap-1 text-xs text-slate-500">
                       {log.from_value && <span className="px-1.5 py-0.5 rounded bg-slate-100 break-all">{log.from_value}</span>}
-                      {log.from_value && log.to_value && <span className="text-slate-400">→</span>}
-                      {log.to_value   && <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 break-all">{log.to_value}</span>}
+                      {log.from_value && log.to_value && <span className="text-slate-500">→</span>}
+                      {log.to_value   && <span className="px-1.5 py-0.5 rounded bg-brand-50 text-brand-700 break-all">{log.to_value}</span>}
                     </div>
                   )}
                   {log.comment && (
@@ -73,12 +73,12 @@ export default function LogTimeline({ logs = [] }) {
                 <div className="text-right shrink-0 max-w-[110px]">
                   <div
                     className="text-xs font-medium text-slate-600 truncate"
-                    title={log.actor?.name ?? 'System'}
+                    title={log.actor?.name ?? 'By itself'}
                   >
-                    {log.actor?.name ?? 'System'}
+                    {log.actor?.name ?? 'By itself'}
                   </div>
                   <div
-                    className="text-[11px] text-slate-400 whitespace-nowrap"
+                    className="text-xs text-slate-500 whitespace-nowrap"
                     title={log.created_at ? new Date(log.created_at).toLocaleString() : ''}
                   >
                     {formatDate(log.created_at)}

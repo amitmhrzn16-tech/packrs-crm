@@ -1,29 +1,83 @@
+/* Anek Latin, the website's typeface (SIL Open Font Licence, assets/anek-latin-OFL.txt). */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('./assets/anek-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  html { scroll-behavior: smooth; }
-  body { @apply bg-slate-50 text-slate-900; }
+html, body, #root { height: 100%; }
+html { color-scheme: light; --press: 7 22 49; --press-over: 8 118 109; --onpress: 255 255 255; }
+html.dark { color-scheme: dark; --press: 255 217 26; --press-over: 255 255 255; --onpress: 7 22 49; }
+
+body {
+  @apply bg-surface font-sans text-base text-slate-900 antialiased;
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
 }
+html.dark body { background: #071631; }
+
+@media (max-width: 640px) { input, select, textarea { font-size: 16px !important; } } /* or the phone zooms in */
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { @apply rounded bg-slate-300; }
+
+:focus-visible { @apply outline outline-[3px] outline-offset-2 outline-brand-600; }
+.on-ink :focus-visible { outline-color: #ffd91a; }
+.menu-scroll { scrollbar-width: thin; scrollbar-color: #33466b transparent; }
 
 @layer components {
-  .glass {
-    @apply bg-white/80 backdrop-blur-md border border-white/40 shadow-card;
-  }
-  .card {
-    @apply bg-white rounded-2xl border border-slate-200/70 shadow-card;
-  }
-  .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500 text-white font-medium
-           hover:bg-emerald-600 active:scale-[0.98] transition-all shadow-sm;
-  }
-  .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-medium
-           hover:bg-slate-200 transition-all;
-  }
-  .input {
-    @apply w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm
-           focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500;
-  }
+  .page { @apply mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-8; }
+  .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border-[1.5px] border-slate-300 bg-surface px-4 text-sm font-semibold text-slate-900 hover:border-slate-900 disabled:cursor-default disabled:opacity-50;
+    transition: transform .12s, background-color .15s, border-color .15s; }
+  .btn-main { @apply btn border-press bg-press px-5 text-onpress hover:border-press-over hover:bg-press-over; }
+  .btn-quiet { @apply btn border-transparent bg-transparent px-2 text-brand-600 hover:border-transparent hover:underline; }
+  .btn-danger { @apply btn border-red-300 text-red-700 hover:border-red-600; }
+  .field { @apply block min-h-[44px] w-full rounded-xl border-[1.5px] border-slate-400 bg-surface px-3.5 py-2 text-sm font-normal text-slate-900 placeholder:text-slate-500 focus:border-slate-900; }
+  .input { @apply field; }
+  select.field, select.input { @apply pr-8; }
+  .tap { @apply grid min-h-[40px] min-w-[40px] shrink-0 place-items-center rounded-lg; }
+  .panel { @apply rounded-2xl border border-slate-200 bg-surface; }
+  .panel-row { @apply flex items-center gap-x-4 gap-y-2 border-t border-slate-200 px-4 py-3 first:border-t-0 sm:px-5; }
+  .dialog { @apply max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-5 shadow-xl sm:p-6; }
+  .soft { @apply text-slate-600; }
+  .display { font-weight: 750; font-stretch: 112%; letter-spacing: -.015em; line-height: 1.08; }
 }
+main h2 { font-stretch: 110%; letter-spacing: -.01em; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* A press can be felt. */
+@media (prefers-reduced-motion: no-preference) {
+  button:active:not(:disabled), a.btn:active, a.btn-main:active { transform: scale(.97); }
+}
+
+/* The band at the top of a page: its name on its group's colour. */
+.band { position: relative; z-index: 30; isolation: isolate; display: flex; align-items: center; min-height: 76px; background: var(--sky); color: #071631; padding: max(.75rem, env(safe-area-inset-top)) 9.5rem .75rem 1.15rem; }
+.band .display { font-size: 1.55rem; }
+@media (min-width: 640px) {
+  .band { min-height: 104px; padding-left: 2rem; padding-right: 11rem; }
+  .band .display { font-size: 2.1rem; }
+}
+/* The sign-in page: the street fills the whole side. The canvas (.live, from scene/stage.js) lies under the words. */
+.band-door { overflow: clip; min-height: 300px; align-items: flex-start; padding: max(1.4rem, env(safe-area-inset-top)) 1.5rem 0; }
+.band-door .display { font-size: clamp(1.75rem, 3.3vw, 3.4rem); }
+.scene { position: absolute; z-index: 1; right: 0; bottom: -14px; width: min(100%, 290px); aspect-ratio: 5 / 4; cursor: grab; touch-action: pan-y pinch-zoom; }
+.scene:active { cursor: grabbing; }
+.scene img { width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+.live { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .15s; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--set-left) - 60px), #000 calc(var(--set-left) + 50px)); mask-image: linear-gradient(90deg, transparent calc(var(--set-left) - 60px), #000 calc(var(--set-left) + 50px)); }
+.playing .live { opacity: 1; }
+.playing .scene img { opacity: 0; transition: opacity .25s .15s; }
+@media (min-width: 1024px) {
+  .band-door { padding: 3rem 3.2rem; }
+  .scene { inset: auto 0 0 auto; width: min(100%, (100vh - 262px) * 1.25); }
+  .live { -webkit-mask-image: none; mask-image: none; }
+}
+html.dark .band { background: color-mix(in srgb, var(--sky) 24%, #071631); color: #fff; }
+html.dark .scene img, html.dark .live { filter: brightness(.8); }

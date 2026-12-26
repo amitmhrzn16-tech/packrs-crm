@@ -28,9 +28,8 @@ export default function Analytics() {
   }, {});
 
   return (
-    <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
+    <div className="page space-y-6">
       <PageHeader
-        title="Reports"
         subtitle="30-day view of resolution performance, priority mix, root causes, and daily volume."
         showFilters={false}
       />
@@ -75,7 +74,7 @@ function PriorityDonutCard({ counts, loading }) {
     : `conic-gradient(#e2e8f0 0deg 360deg)`;
 
   return (
-    <div className="card p-6">
+    <div className="panel p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-slate-900">Tickets by priority</h3>
@@ -85,16 +84,16 @@ function PriorityDonutCard({ counts, loading }) {
       </div>
 
       {loading ? (
-        <div className="h-44 rounded-xl bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 bg-[length:800px_100%] animate-shimmer" />
+        <div className="h-44 rounded-xl bg-slate-100 motion-safe:animate-pulse" />
       ) : total === 0 ? (
         <Empty label="No tickets in the snapshot yet." />
       ) : (
         <div className="flex items-center gap-6">
           <div className="relative h-36 w-36 shrink-0" style={{ background: gradient, borderRadius: '50%' }} aria-hidden>
-            <div className="absolute inset-3 rounded-full bg-white grid place-items-center">
+            <div className="absolute inset-3 rounded-full bg-surface grid place-items-center">
               <div className="text-center">
                 <div className="text-2xl font-bold text-slate-900 leading-none">{total}</div>
-                <div className="text-[10px] uppercase tracking-wider text-slate-500 mt-1">Tickets</div>
+                <div className="text-xs text-slate-500 mt-1">Tickets</div>
               </div>
             </div>
           </div>
@@ -106,7 +105,7 @@ function PriorityDonutCard({ counts, loading }) {
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ background: d.color }} />
                   <span className="font-medium text-slate-700 flex-1">{d.label}</span>
                   <span className="text-slate-500 tabular-nums">{d.value}</span>
-                  <span className="text-slate-400 text-xs tabular-nums w-12 text-right">{pct.toFixed(0)}%</span>
+                  <span className="text-slate-500 text-xs tabular-nums w-12 text-right">{pct.toFixed(0)}%</span>
                 </li>
               );
             })}
@@ -121,7 +120,7 @@ function RootCausesCard({ data, loading }) {
   const total = data.reduce((s, r) => s + Number(r.count), 0);
 
   return (
-    <div className="card p-6">
+    <div className="panel p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-slate-900">Root causes</h3>
@@ -148,7 +147,7 @@ function RootCausesCard({ data, loading }) {
                   <motion.div
                     initial={{ width: 0 }} animate={{ width: `${pct}%` }}
                     transition={{ duration: 0.6 }}
-                    className="h-full bg-gradient-to-r from-amber-400 to-red-500"
+                    className="h-full bg-brand-600"
                   />
                 </div>
               </div>
@@ -164,13 +163,13 @@ function TrendCard({ data, loading }) {
   const max = Math.max(1, ...data.map((d) => Number(d.created)));
 
   return (
-    <div className="card p-6">
+    <div className="panel p-6">
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-slate-900">Daily volume</h3>
           <p className="text-xs text-slate-500">Tickets created vs resolved, by day</p>
         </div>
-        <TrendingUp size={18} className="text-emerald-500" />
+        <TrendingUp size={18} className="text-brand-500" />
       </div>
 
       {loading ? (
@@ -188,17 +187,17 @@ function TrendCard({ data, loading }) {
                   <motion.div
                     initial={{ height: 0 }} animate={{ height: `${createdH}%` }}
                     transition={{ duration: 0.5 }}
-                    className="flex-1 rounded-t bg-emerald-500/80 group-hover:bg-emerald-600 transition-colors"
+                    className="flex-1 rounded-t bg-press transition-colors"
                     title={`${d.created} created`}
                   />
                   <motion.div
                     initial={{ height: 0 }} animate={{ height: `${resolvedH}%` }}
                     transition={{ duration: 0.5, delay: 0.05 }}
-                    className="flex-1 rounded-t bg-emerald-500/80 group-hover:bg-emerald-600 transition-colors"
+                    className="flex-1 rounded-t bg-brand-400 transition-colors"
                     title={`${d.resolved} resolved`}
                   />
                 </div>
-                <span className="text-[10px] text-slate-500">{d.date.slice(5)}</span>
+                <span className="text-xs text-slate-500">{d.date.slice(5)}</span>
               </div>
             );
           })}
@@ -206,8 +205,8 @@ function TrendCard({ data, loading }) {
       )}
 
       <div className="mt-4 flex items-center gap-4 text-xs text-slate-600">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded bg-emerald-500" /> Created</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded bg-emerald-500" /> Resolved</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded bg-press" /> Created</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2 w-2 rounded bg-brand-400" /> Resolved</span>
       </div>
     </div>
   );
@@ -217,12 +216,12 @@ function SkeletonBars() {
   return (
     <div className="space-y-3">
       {Array.from({ length: 5 }).map((_, i) => (
-        <div key={i} className="h-4 rounded-md bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 bg-[length:800px_100%] animate-shimmer" />
+        <div key={i} className="h-4 rounded-md bg-slate-100 motion-safe:animate-pulse" />
       ))}
     </div>
   );
 }
 
 function Empty({ label }) {
-  return <p className="text-sm text-slate-500 italic py-6 text-center">{label}</p>;
+  return <p className="text-sm text-slate-500 py-6 text-center">{label}</p>;
 }

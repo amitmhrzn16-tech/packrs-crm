@@ -1,53 +1,54 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { MessageSquare } from 'lucide-react';
-import PageHeader from '../components/PageHeader';
-import PerformanceDashboard from '../components/PerformanceDashboard';
-import TicketBoard from '../components/TicketBoard';
+import { Link, useNavigate } from 'react-router-dom';
+import { Plus } from 'lucide-react';
 import NewTicketModal from '../components/NewTicketModal';
+import { ParcelFinder } from '../components/Parcels';
+import Problems from '../components/Problems';
+import TicketBoard from '../components/TicketBoard';
 import TodoList from '../components/TodoList';
-import { ticketsApi } from '../lib/api';
+import { Empty, Page, Panel, Tiles } from '../components/ui';
+import { analyticsApi, careApi, ticketsApi } from '../lib/api';
+import { useMe } from '../lib/me';
 
+/** What waits for somebody now: the figures, what vendors raised on WhatsApp, and the open tickets. */
 export default function Dashboard() {
   const navigate = useNavigate();
-  const [query, setQuery]       = useState('');
-  const [status, setStatus]     = useState('');
-  const [newOpen, setNewOpen]   = useState(false);
+  const { admin, may } = useMe();
+  const [newOpen, setNewOpen] = useState(false);
+  const summary = useQuery({ queryKey: ['analytics', 'summary'], queryFn: () => analyticsApi.summary() });
+  const problems = useQuery({ queryKey: ['problems'], queryFn: careApi.problems, enabled: may('tickets.view') });
+  const s = summary.data?.stats ?? {};
+  const waiting = problems.data?.data ?? [];
+  const practising = problems.data?.tickets === 'practice';
 
   return (
-    <div className="p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
-      <PageHeader
-        title="Operations Dashboard"
-        subtitle="Live KPIs and the latest tickets across the courier network."
-        query={query} setQuery={setQuery}
-        status={status} setStatus={setStatus}
-        onNew={() => setNewOpen(true)}
-      />
+    <Page about="What needs somebody now." action={<button type="button" onClick={() => setNewOpen(true)} className="btn-main w-full sm:w-auto"><Plus size={17} /> New ticket</button>}>
+      <Tiles label="The last 30 days" items={[
+        { value: s.open_tickets ?? 0, words: 'open tickets', onClick: () => navigate('/tickets') },
+        { value: s.urgent_tickets ?? 0, words: 'urgent and open', warn: s.urgent_tickets > 0, onClick: () => navigate('/tickets?priority=urgent') },
+        { value: waiting.length, words: 'WhatsApp problems without a ticket', warn: waiting.length > 0 },
+        { value: s.avg_resolution_human ?? 'None yet', words: 'to resolve one, on average' },
+        { value: `${Math.round(s.resolution_percent ?? 0)}%`, words: 'resolved' },
+      ]} />
 
-      <PerformanceDashboard />
-
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2">
-          <TicketBoard
-            onSelect={(t) => navigate(`/tickets/${t.id}`)}
-            filters={{
-              view: 'active',
-              ...(query  && { q: query }),
-              ...(status && { status }),
-            }}
-          />
+      <div className="grid items-start gap-x-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <Panel title="Raised on WhatsApp" aside={practising ? 'Practising: no ticket is made by itself' : problems.data?.tickets === 'live' ? 'Tickets make themselves' : null}>
+            {waiting.length > 0 ? <Problems rows={waiting} />
+              : <Empty>{problems.data?.tickets === 'off' ? <>Nothing is read yet. {admin ? <Link to="/automation" className="font-semibold text-brand-600 underline">Switch it on under Automation</Link> : 'An admin switches it on under Automation.'}</> : 'All clear. Everything vendors raised has a ticket.'}</Empty>}
+          </Panel>
+          <TicketBoard onSelect={(t) => navigate(`/tickets/${t.id}`)} filters={{ view: 'active' }} />
         </div>
-
-        <div className="space-y-6">
-          <RecentCommentsCard onOpen={(id) => navigate(`/tickets/${id}`)} />
+        <div className="mt-5 min-w-0 space-y-5 lg:mt-0">
+          <Panel title="Find a parcel" className="!mb-0"><ParcelFinder /></Panel>
           <TodoList />
+          <RecentCommentsCard onOpen={(id) => navigate(`/tickets/${id}`)} />
         </div>
       </div>
 
       <NewTicketModal open={newOpen} onClose={() => setNewOpen(false)} />
-    </div>
+    </Page>
   );
 }
 
@@ -69,37 +70,28 @@ function RecentCommentsCard({ onOpen }) {
     .slice(0, 6);
 
   return (
-    <div className="card overflow-hidden">
+    <div className="panel overflow-hidden">
       <div className="flex items-center gap-2 px-5 py-4 border-b border-slate-100">
-        <div className="h-8 w-8 rounded-lg bg-emerald-50 text-emerald-600 grid place-items-center">
-          <MessageSquare size={15} />
-        </div>
         <div>
-          <h3 className="text-sm font-semibold text-slate-900">Recent comments</h3>
-          <p className="text-[11px] text-slate-500">Latest replies across active tickets</p>
+          <h2 className="text-sm font-semibold text-slate-900">Recent comments</h2>
+          <p className="text-xs text-slate-500">Latest replies across active tickets</p>
         </div>
       </div>
 
       {isLoading ? (
         <div className="p-5 space-y-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-12 rounded-lg bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 bg-[length:800px_100%] animate-shimmer" />
+            <div key={i} className="h-12 rounded-lg bg-slate-100 motion-safe:animate-pulse" />
           ))}
         </div>
       ) : withComments.length === 0 ? (
-        <p className="p-6 text-xs text-slate-500 italic text-center">No recent comments.</p>
+        <p className="p-6 text-xs text-slate-500 text-center">No recent comments.</p>
       ) : (
         <ul className="divide-y divide-slate-100">
-          {withComments.map((t, i) => (
-            <motion.li
-              key={t.id}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, delay: i * 0.02 }}
-              onClick={() => onOpen?.(t.id)}
-              className="px-5 py-3 cursor-pointer hover:bg-slate-50 transition-colors"
-            >
-              <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 mb-0.5">
+          {withComments.map((t) => (
+            <li key={t.id}>
+              <button type="button" onClick={() => onOpen?.(t.id)} className="w-full px-5 py-3 text-left transition-colors hover:bg-slate-50">
+              <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-0.5">
                 <span className="font-mono">{t.tracking_code}</span>
                 {t.latest_comment.created_at && (
                   <span>{formatRelative(t.latest_comment.created_at)}</span>
@@ -111,8 +103,9 @@ function RecentCommentsCard({ onOpen }) {
                 )}
                 <span className="text-slate-700">{t.latest_comment.comment}</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-400 truncate">on “{t.subject}”</p>
-            </motion.li>
+              <p className="mt-0.5 text-xs text-slate-500 truncate">on “{t.subject}”</p>
+            </button>
+            </li>
           ))}
         </ul>
       )}

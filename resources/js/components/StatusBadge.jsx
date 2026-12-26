@@ -11,7 +11,7 @@ const STATUS_STYLES = {
   out_for_delivery: { bg: 'bg-sky-50',      text: 'text-sky-700',     dot: 'bg-sky-500',     label: 'Out for Delivery' },
   delayed:          { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-500',   label: 'Delayed' },
   delivered:        { bg: 'bg-teal-50',     text: 'text-teal-700',    dot: 'bg-teal-500',    label: 'Delivered' },
-  resolved:         { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-500', label: 'Resolved' },
+  resolved:         { bg: 'bg-brand-50',  text: 'text-brand-700', dot: 'bg-brand-500', label: 'Resolved' },
   cancelled:        { bg: 'bg-slate-100',   text: 'text-slate-500',   dot: 'bg-slate-400',   label: 'Cancelled' },
 };
 
@@ -21,7 +21,7 @@ const COLOR_TONES = {
   indigo:  { bg: 'bg-indigo-50',   text: 'text-indigo-700',  dot: 'bg-indigo-500'  },
   violet:  { bg: 'bg-violet-50',   text: 'text-violet-700',  dot: 'bg-violet-500'  },
   amber:   { bg: 'bg-amber-50',    text: 'text-amber-700',   dot: 'bg-amber-500'   },
-  emerald: { bg: 'bg-emerald-50',  text: 'text-emerald-700', dot: 'bg-emerald-500' },
+  emerald: { bg: 'bg-brand-50',  text: 'text-brand-700', dot: 'bg-brand-500' },
   green:   { bg: 'bg-green-50',    text: 'text-green-700',   dot: 'bg-green-500'   },
   red:     { bg: 'bg-red-50',      text: 'text-red-700',     dot: 'bg-red-500'     },
   rose:    { bg: 'bg-rose-50',     text: 'text-rose-700',    dot: 'bg-rose-500'    },
@@ -68,7 +68,7 @@ export function PriorityBadge({ priority }) {
   const s = PRIORITY_STYLES[priority] ?? PRIORITY_STYLES.normal;
   const ring = priority === 'urgent' ? 'ring-1 ring-red-200' : '';
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold uppercase tracking-wide ${s.bg} ${s.text} ${ring}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold ${s.bg} ${s.text} ${ring}`}>
       {s.label}
     </span>
   );

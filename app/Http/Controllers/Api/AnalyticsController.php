@@ -23,7 +23,7 @@ class AnalyticsController extends Controller
         $total        = Ticket::whereBetween('created_at', [$from, $to])->count();
         $resolved     = Ticket::whereBetween('created_at', [$from, $to])->where('status', 'resolved')->count();
         $open         = Ticket::whereBetween('created_at', [$from, $to])->whereNotIn('status', ['resolved', 'cancelled'])->count();
-        $urgent       = Ticket::whereBetween('created_at', [$from, $to])->where('priority', 'urgent')->count();
+        $urgent       = Ticket::whereBetween('created_at', [$from, $to])->where('priority', 'urgent')->whereNotIn('status', ['resolved', 'cancelled'])->count();
 
         $resolutionPct = $total > 0 ? round(($resolved / $total) * 100, 2) : 0.0;
 
