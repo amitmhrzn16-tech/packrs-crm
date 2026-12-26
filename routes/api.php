@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\VendorCareController;
 use App\Http\Controllers\Api\VendorController;
 use App\Http\Controllers\Api\Webhooks\SlackWebhookController;
 use App\Http\Controllers\Api\Webhooks\WhatsAppWebhookController;
+use App\Http\Middleware\ReadAccountingWhenDue;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -142,7 +143,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('roles/{role}', [RoleController::class, 'destroy']);
 
     // Notifications
-    Route::get('notifications',                    [NotificationController::class, 'index']);
+    Route::get('notifications',                    [NotificationController::class, 'index'])->middleware(ReadAccountingWhenDue::class);
     Route::post('notifications/read-all',          [NotificationController::class, 'readAll']);
     Route::post('notifications/{notification}/read', [NotificationController::class, 'read']);
 

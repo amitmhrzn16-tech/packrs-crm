@@ -85,7 +85,7 @@ function Accounting({ s, busy, set, change }) {
         <div className="panel-row items-start">
           <div className="min-w-0 flex-1">
             <span id="reading" className="block font-semibold">Read vendors, parcels, COD and problems</span>
-            <span className="soft block text-sm">Every 10 minutes. It only reads: nothing is changed in accounting.</span>
+            <span className="soft block text-sm">About every 10 minutes while somebody has the system open. It only reads: nothing is changed in accounting.</span>
             {s.problem ? <span className="mt-1 block text-sm font-medium text-amber-800">{s.problem}</span>
               : s.accounting_on && s.figures_read_at && <span className="soft mt-1 block text-sm">{many(s.vendors, 'vendor')} with figures, read {moment(s.figures_read_at)}.</span>}
           </div>

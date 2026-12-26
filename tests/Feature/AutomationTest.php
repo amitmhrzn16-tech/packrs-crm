@@ -162,6 +162,26 @@ class AutomationTest extends TestCase
         $this->assertTrue(Vendor::where('name', 'Lotus Candle')->exists());
     }
 
+    public function test_an_open_page_keeps_the_figures_fresh_without_a_schedule(): void
+    {
+        Sanctum::actingAs($this->agent);
+        $this->getJson('/api/notifications')->assertOk();
+        Http::assertNothingSent();
+
+        $this->link();
+        $asked = fn () => Http::recorded(fn (Request $r) => str_contains($r->url(), '/api/support/'))->count();
+        Sanctum::actingAs($this->agent);
+        $this->travel(11)->minutes();
+        $before = $asked();
+        $this->getJson('/api/notifications')->assertOk();
+        $this->getJson('/api/notifications')->assertOk();
+        $this->assertSame($before + 1, $asked());
+
+        $this->status = 500;
+        $this->travel(11)->minutes();
+        $this->getJson('/api/notifications')->assertOk();
+    }
+
     public function test_cod_is_shown_only_to_who_may_see_it(): void
     {
         $this->link();
