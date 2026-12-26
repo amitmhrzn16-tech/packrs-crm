@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Empty, Loading, Page, Panel, State, Switch, Trouble } from '../components/ui';
+import { ask } from '../components/Ask';
 import { automationApi } from '../lib/api';
 import { many, moment, wordsOf } from '../lib/care';
 
@@ -26,6 +27,8 @@ export default function Automation() {
     <Page about="Vendors, parcels and COD come from accounting. What vendors raise on WhatsApp becomes a ticket with a name on it.">
       <Trouble>{change.isError && wordsOf(change.error)}</Trouble>
       <Accounting s={s} busy={change.isPending} set={set} change={change} />
+
+      <Marketing s={s} busy={change.isPending} set={set} change={change} />
 
       <Panel title="Tickets from WhatsApp problems" aside={s.waiting > 0 ? `${many(s.waiting, 'problem')} without a ticket` : null}>
         <fieldset className="grid gap-px bg-slate-200 sm:grid-cols-3" disabled={change.isPending}>
@@ -109,6 +112,51 @@ function Accounting({ s, busy, set, change }) {
         <div className="flex flex-wrap gap-2 border-t border-slate-200 px-4 py-3 sm:px-5">
           <button type="button" className="btn" disabled={busy || !s.accounting_on} onClick={() => change.mutate({ run: automationApi.readNow })}>{busy ? 'Reading' : 'Read now'}</button>
           <button type="button" className="btn-quiet" onClick={() => setAsking(true)}>Change the key</button>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function Marketing({ s, busy, set, change }) {
+  const [key, setKey] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  async function make() {
+    if (s.marketing_has_key && !await ask('Make a new key? The one marketing has now stops working.', 'Make a new key', 'Keep the old one')) return;
+    setCopied(false);
+    change.mutate({ run: async () => { const made = await automationApi.marketingKey(); setKey(made.key); return made.state; } });
+  }
+  const copy = () => navigator.clipboard.writeText(key).then(() => setCopied(true), () => setCopied(false));
+
+  return (
+    <Panel title="News from the marketing system" aside={s.marketing_has_key ? <State tone={s.marketing_on ? 'ok' : 'none'}>{s.marketing_on ? 'Listening' : 'Off'}</State> : null}>
+      {s.marketing_has_key && (
+        <div className="panel-row items-start">
+          <div className="min-w-0 flex-1">
+            <span id="news" className="block font-semibold">Show it on Today and in the bell</span>
+            <span className="soft block text-sm">For everybody who works on tickets. It makes no ticket and writes to nobody.</span>
+            {s.marketing_heard_at && <span className="soft mt-1 block text-sm">Last heard {moment(s.marketing_heard_at)}.</span>}
+          </div>
+          <Switch id="news" on={s.marketing_on} busy={busy} onFlip={() => set({ marketing_on: !s.marketing_on })} />
+        </div>
+      )}
+      {key ? (
+        <div className="grid gap-3 border-t border-slate-200 px-4 py-4 first:border-t-0 sm:px-5">
+          <p className="max-w-prose text-sm">Paste both in the marketing system, under Connections. <b className="font-semibold">The key is shown only this once.</b></p>
+          <dl className="grid gap-2 text-sm">
+            <div><dt className="soft">Address</dt><dd className="break-all font-medium">{s.own_address}</dd></div>
+            <div><dt className="soft">Key</dt><dd className="break-all font-mono">{key}</dd></div>
+          </dl>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className="btn-main" onClick={copy}>{copied ? 'Copied' : 'Copy the key'}</button>
+            <button type="button" className="btn-quiet" onClick={() => setKey(null)}>Done</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-200 px-4 py-3 first:border-t-0 sm:px-5">
+          {!s.marketing_has_key && <p className="soft min-w-0 flex-1 basis-64 text-sm">Marketing sends its news here with a key you make: a new shop, a shop that waits, or a problem.</p>}
+          <button type="button" className={s.marketing_has_key ? 'btn-quiet' : 'btn'} disabled={busy} onClick={make}>{s.marketing_has_key ? 'Make a new key' : 'Make a key'}</button>
         </div>
       )}
     </Panel>

@@ -144,10 +144,12 @@ export const automationApi = {
   update:  (payload)       => api.patch('/automation', payload).then((r) => r.data),
   link:    (payload)       => api.post('/automation/link', payload).then((r) => r.data),
   readNow: ()              => api.post('/automation/read-now').then((r) => r.data),
+  marketingKey: ()         => api.post('/automation/marketing-key').then((r) => r.data),
   rule:    (kind, payload) => api.patch(`/automation/rules/${kind}`, payload).then((r) => r.data),
 };
 
 export const careApi = {
+  news:          ()        => api.get('/marketing-notices').then((r) => r.data),
   problems:      ()        => api.get('/problems').then((r) => r.data),
   makeTicket:    (id)      => api.post(`/problems/${id}/ticket`).then((r) => r.data),
   settle:        (id)      => api.post(`/problems/${id}/settle`).then((r) => r.data),

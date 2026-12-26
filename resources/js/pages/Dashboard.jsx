@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
+import MarketingNews from '../components/MarketingNews';
 import NewTicketModal from '../components/NewTicketModal';
 import { ParcelFinder } from '../components/Parcels';
 import Problems from '../components/Problems';
@@ -38,6 +39,7 @@ export default function Dashboard() {
             {waiting.length > 0 ? <Problems rows={waiting} />
               : <Empty>{problems.data?.tickets === 'off' ? <>Nothing is read yet. {admin ? <Link to="/automation" className="font-semibold text-brand-600 underline">Switch it on under Automation</Link> : 'An admin switches it on under Automation.'}</> : 'All clear. Everything vendors raised has a ticket.'}</Empty>}
           </Panel>
+          {may('tickets.view') && <MarketingNews />}
           <TicketBoard onSelect={(t) => navigate(`/tickets/${t.id}`)} filters={{ view: 'active' }} />
         </div>
         <div className="mt-5 min-w-0 space-y-5 lg:mt-0">

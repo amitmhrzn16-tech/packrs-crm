@@ -5,8 +5,12 @@ import { Ticket as TicketIcon, Inbox, CheckCircle2, Clock, Inbox as InboxIcon, A
 import PageHeader from '../components/PageHeader';
 import TicketStatTile from '../components/TicketStatTile';
 import TicketBoard from '../components/TicketBoard';
+import TicketKanban from '../components/TicketKanban';
 import NewTicketModal from '../components/NewTicketModal';
 import { analyticsApi } from '../lib/api';
+
+const VIEWS = [['step', 'By step'], ['person', 'By person'], ['list', 'List']];
+const VIEW_KEY = 'packrs_tickets_view';
 
 const TABS = [
   { id: 'active',   label: 'Active tickets',   icon: InboxIcon },
@@ -35,6 +39,9 @@ export default function Tickets() {
   const [vendor, setVendor]     = useState('');
   const [priority, setPriority] = useState(() => address.get('priority') ?? '');
   const [made, setMade] = useState(false);
+  const [view, setView] = useState(() => VIEWS.find(([id]) => id === localStorage.getItem(VIEW_KEY))?.[0] ?? 'step');
+  const look = (id) => { setView(id); localStorage.setItem(VIEW_KEY, id); };
+  const boardFilters = useMemo(() => ({ ...(query && { q: query }), ...(vendor && { vendor }), ...(priority && { priority }), ...(made && { automatic: 1 }) }), [query, vendor, priority, made]);
   const [newOpen, setNewOpen]   = useState(false);
 
   const days = PERIODS.find((p) => p.id === period)?.days ?? 30;
@@ -62,6 +69,7 @@ export default function Tickets() {
       <PageHeader
         subtitle="Every problem, who has it, and what is left to do."
         query={query} setQuery={setQuery}
+        showStatusFilter={view === 'list'}
         status={bucket === 'resolved' ? '' : status}
         setStatus={bucket === 'resolved' ? () => {} : setStatus}
         vendor={vendor} setVendor={setVendor}
@@ -70,6 +78,57 @@ export default function Tickets() {
         showPriorityFilter
         onNew={() => setNewOpen(true)}
       />
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div role="group" aria-label="Show the tickets" className="grid w-full grid-cols-3 rounded-xl bg-slate-100 p-1 sm:inline-grid sm:w-auto">
+          {VIEWS.map(([id, words]) => (
+            <button key={id} type="button" aria-pressed={view === id} onClick={() => look(id)} className={`min-h-[44px] rounded-lg px-4 text-sm font-semibold ${view === id ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{words}</button>
+          ))}
+        </div>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium"><input type="checkbox" checked={made} onChange={(e) => setMade(e.target.checked)} className="h-[18px] w-[18px]" /> Only from WhatsApp</label>
+        {view !== 'list' && <span className="soft text-sm">{view === 'step' ? 'Drag a ticket to its next step.' : 'Drag a ticket to whoever should have it.'}</span>}
+      </div>
+
+      {view !== 'list' ? <div className="-mx-4 sm:-mx-8"><TicketKanban by={view} filters={boardFilters} onOpen={(t) => navigate(`/tickets/${t.id}`)} /></div> : (
+        <div className="panel overflow-hidden">
+          <div className="flex flex-wrap items-center gap-1 border-b px-2 pt-2 border-slate-100">
+            {TABS.map((t) => {
+              const Icon = t.icon;
+              const active = bucket === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setBucket(t.id)}
+                  className={`relative inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${
+   active ? 'text-brand-700 bg-brand-50/50' : 'text-slate-500 hover:text-slate-800'
+   }`}
+                >
+                  <Icon size={14} />
+                  {t.label}
+                  {active && (
+                    <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-brand-600 rounded-full" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <TicketBoard
+            embedded
+            onSelect={(t) => navigate(`/tickets/${t.id}`)}
+            onNewTicket={() => setNewOpen(true)}
+            filters={{
+              view:     bucket,
+              ...(query     && { q: query }),
+              ...(bucket === 'active' && status && { status }),
+              ...(vendor    && { vendor }),
+              ...(priority  && { priority }),
+              ...(made      && { automatic: 1 }),
+            }}
+          />
+        </div>
+      )}
 
       {/* Period selector */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -107,7 +166,7 @@ export default function Tickets() {
           trend={trendOpen}
           hint="Tap to view active"
           active={bucket === 'active' && !status}
-          onClick={() => { setBucket('active'); setStatus(''); }}
+          onClick={() => { look('list'); setBucket('active'); setStatus(''); }}
         />
         <TicketStatTile
           label="Resolved"
@@ -117,7 +176,7 @@ export default function Tickets() {
           trend={trendResolved}
           hint="Tap to view resolved"
           active={bucket === 'resolved'}
-          onClick={() => setBucket('resolved')}
+          onClick={() => { look('list'); setBucket('resolved'); }}
         />
         <TicketStatTile
           label="Urgent open"
@@ -135,48 +194,6 @@ export default function Tickets() {
         avgResolution={stats.avg_resolution_human}
         rate={stats.resolution_percent}
       />
-
-      <div className="panel overflow-hidden">
-        <div className="flex flex-wrap items-center gap-1 border-b px-2 pt-2 border-slate-100">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = bucket === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setBucket(t.id)}
-                className={`relative inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${
- active ? 'text-brand-700 bg-brand-50/50' : 'text-slate-500 hover:text-slate-800'
- }`}
-              >
-                <Icon size={14} />
-                {t.label}
-                {active && (
-                  <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-brand-600 rounded-full" />
-                )}
-              </button>
-            );
-          })}
-          <label className="ml-auto flex min-h-[44px] items-center gap-2 px-3 text-sm font-medium">
-            <input type="checkbox" checked={made} onChange={(e) => setMade(e.target.checked)} className="h-4 w-4" /> From WhatsApp
-          </label>
-        </div>
-
-        <TicketBoard
-          embedded
-          onSelect={(t) => navigate(`/tickets/${t.id}`)}
-          onNewTicket={() => setNewOpen(true)}
-          filters={{
-            view:     bucket,
-            ...(query     && { q: query }),
-            ...(bucket === 'active' && status && { status }),
-            ...(vendor    && { vendor }),
-            ...(priority  && { priority }),
-            ...(made      && { automatic: 1 }),
-          }}
-        />
-      </div>
 
       <NewTicketModal open={newOpen} onClose={() => setNewOpen(false)} />
     </div>

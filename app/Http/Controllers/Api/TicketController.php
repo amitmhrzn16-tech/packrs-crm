@@ -66,7 +66,7 @@ class TicketController extends Controller
             });
         }
 
-        $tickets = $query->latest()->paginate($request->integer('per_page', 20));
+        $tickets = $query->latest()->paginate(max(1, min(200, $request->integer('per_page', 20))));
 
         return TicketResource::collection($tickets)->response();
     }
@@ -143,7 +143,7 @@ class TicketController extends Controller
             $originalStatus   = $ticket->status;
             $originalPriority = $ticket->priority;
 
-            $ticket->fill($data)->save();
+            $ticket->fill(\Illuminate\Support\Arr::except($data, ['status']))->save();
 
             if (isset($data['status']) && $data['status'] !== $originalStatus) {
                 $this->assignments->transitionStatus(

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Bell, CheckCheck, Ticket, MessageCircle, MessageSquare, ListTodo, AtSign, UserCheck } from 'lucide-react';
+import { Bell, CheckCheck, Megaphone, Ticket, MessageCircle, MessageSquare, ListTodo, AtSign, UserCheck } from 'lucide-react';
 import { notificationsApi } from '../lib/api';
 import Icon from './Icon';
 import { topButton } from './ui';
@@ -110,8 +110,9 @@ export default function NotificationBell() {
                 </div>
               ) : (
                 items.map((n) => {
-                  const Icon = TYPE_ICONS[n.type] ?? Bell;
-                  const tone = TYPE_TONES[n.type] ?? 'bg-slate-100 text-slate-500';
+                  const news = n.type.startsWith('marketing.');
+                  const Icon = news ? Megaphone : TYPE_ICONS[n.type] ?? Bell;
+                  const tone = TYPE_TONES[n.type] ?? (news ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-500');
                   const isUnread = !n.read_at;
                   return (
                     <button
@@ -131,7 +132,7 @@ export default function NotificationBell() {
                         </div>
                         {n.body && <div className="text-xs text-slate-500 mt-0.5 line-clamp-2">{n.body}</div>}
                         <div className="text-xs text-slate-500 mt-1">
-                          {n.actor?.name ?? 'System'} · {relativeTime(n.created_at)}
+                          {news ? 'Marketing' : n.actor?.name ?? 'System'} · {relativeTime(n.created_at)}
                         </div>
                       </div>
                     </button>

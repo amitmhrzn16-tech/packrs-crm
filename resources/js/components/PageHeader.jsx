@@ -12,6 +12,7 @@ export default function PageHeader({
   showFilters = true,
   showVendorFilter = false,
   showPriorityFilter = false,
+  showStatusFilter = true,
 }) {
   const statusesQ = useQuery({
     queryKey: ['ticket-statuses'],
@@ -24,7 +25,7 @@ export default function PageHeader({
   const filters = showFilters && [
     <input key="q" type="search" aria-label="Search tickets" value={query ?? ''} onChange={(e) => setQuery?.(e.target.value)} placeholder="Ticket number or subject" className="field" />,
     showVendorFilter && <input key="v" type="search" aria-label="Vendor" value={vendor ?? ''} onChange={(e) => setVendor?.(e.target.value)} placeholder="Vendor" className="field" />,
-    <select key="s" aria-label="Status" value={status ?? ''} onChange={(e) => setStatus?.(e.target.value)} className="field">
+    showStatusFilter && <select key="s" aria-label="Status" value={status ?? ''} onChange={(e) => setStatus?.(e.target.value)} className="field">
       <option value="">All statuses</option>
       {(liveStatuses.length > 0 ? liveStatuses.map((s) => [s.key, s.label]) : STATUSES).map(([k, w]) => <option key={k} value={k}>{w}</option>)}
     </select>,

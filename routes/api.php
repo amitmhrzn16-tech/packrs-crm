@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\ChatController;
+use App\Http\Controllers\Api\MarketingNoticeController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SettingsController;
@@ -28,6 +29,9 @@ Route::post('/webhooks/whatsapp', [WhatsAppWebhookController::class, 'receive'])
 
 Route::get('/webhooks/whatchimp',  [\App\Http\Controllers\Api\Webhooks\WhatChimpWebhookController::class, 'verify']);
 Route::post('/webhooks/whatchimp', [\App\Http\Controllers\Api\Webhooks\WhatChimpWebhookController::class, 'receive']);
+
+// The marketing system's news, with the key an admin makes under Automation.
+Route::post('/webhooks/marketing', [MarketingNoticeController::class, 'receive'])->middleware('throttle:120,1');
 
 // Slack endpoints are signature-verified using SLACK_SIGNING_SECRET.
 Route::middleware('slack.signed')->group(function () {
@@ -82,10 +86,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('problems/{problem}/ticket',  [VendorCareController::class, 'ticket']);
     Route::post('problems/{problem}/settle',  [VendorCareController::class, 'settle']);
 
+    // What the marketing system told us
+    Route::get('marketing-notices',           [MarketingNoticeController::class, 'index']);
+
     // What runs by itself
     Route::get('automation',                  [AutomationController::class, 'show']);
     Route::patch('automation',                [AutomationController::class, 'update']);
     Route::post('automation/link',            [AutomationController::class, 'link'])->middleware('throttle:10,1');
+    Route::post('automation/marketing-key',   [AutomationController::class, 'marketingKey'])->middleware('throttle:10,1');
     Route::post('automation/read-now',        [AutomationController::class, 'readNow'])->middleware('throttle:6,1');
     Route::patch('automation/rules/{kind}',   [AutomationController::class, 'rule']);
 
