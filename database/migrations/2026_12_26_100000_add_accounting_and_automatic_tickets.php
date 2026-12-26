@@ -90,7 +90,7 @@ return new class extends Migration {
             $table->string('kind', 20);
             $table->string('via', 10)->default('group'); // group | chat
             $table->unsignedInteger('times')->default(1);
-            $table->timestamp('said_at');
+            $table->dateTime('said_at'); // MariaDB would move a timestamp here at every change
             $table->json('parcels')->nullable();
             $table->text('words')->nullable(); // only of a chat with us: a group's words stay on the Mac
             $table->foreignId('ticket_id')->nullable()->constrained()->nullOnDelete();

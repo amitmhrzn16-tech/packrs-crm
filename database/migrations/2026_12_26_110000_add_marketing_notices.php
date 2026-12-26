@@ -25,7 +25,7 @@ return new class extends Migration
             $table->boolean('urgent')->default(false);
             $table->string('sent_by')->nullable();
             $table->string('url', 500)->nullable();
-            $table->timestamp('happened_at')->index();
+            $table->dateTime('happened_at')->index();
             $table->timestamps();
         });
     }
