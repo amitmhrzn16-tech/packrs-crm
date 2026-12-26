@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Webhooks;
 
 use App\Http\Controllers\Controller;
+use App\Services\Automation\DirectMessages;
 use App\Services\BotConversationService;
 use App\Services\BotTicketService;
 use App\Services\WhatsAppService;
@@ -15,6 +16,7 @@ class WhatsAppWebhookController extends Controller
         private readonly BotConversationService $conversation,
         private readonly BotTicketService $tickets,
         private readonly WhatsAppService $whatsapp,
+        private readonly DirectMessages $direct,
     ) {}
 
     /**
@@ -59,6 +61,10 @@ class WhatsAppWebhookController extends Controller
                 'delivery_address' => $vendor?->address ?? '(provided over WhatsApp)',
                 'vendor_id'        => $vendor?->id,
             ];
+
+            if ($this->direct->heard($from, $text, $vendor)) {
+                continue;
+            }
 
             $result = $this->conversation->handle('whatsapp', $from, $text, $context);
             $this->whatsapp->sendText($from, $result['reply']);

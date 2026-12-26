@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AutomationController;
 use App\Http\Controllers\Api\ChatController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\RoleController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\Api\TicketController;
 use App\Http\Controllers\Api\TicketStatusController;
 use App\Http\Controllers\Api\TodoController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Controllers\Api\VendorCareController;
 use App\Http\Controllers\Api\VendorController;
 use App\Http\Controllers\Api\Webhooks\SlackWebhookController;
 use App\Http\Controllers\Api\Webhooks\WhatsAppWebhookController;
@@ -69,6 +71,23 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('vendors/{vendor}',       [VendorController::class, 'update']);
     Route::delete('vendors/{vendor}',      [VendorController::class, 'destroy']);
     Route::post('vendors/bulk-import',     [VendorController::class, 'bulkImport']);
+
+    // From accounting: what a vendor's parcels and COD are, and where a parcel is
+    Route::get('vendors/{vendor}/care',       [VendorCareController::class, 'vendor']);
+    Route::get('parcels',                     [VendorCareController::class, 'find'])->middleware('throttle:60,1');
+    Route::get('tickets/{ticket}/parcels',    [VendorCareController::class, 'ticketParcels'])->middleware('throttle:60,1');
+
+    // What vendors raised on WhatsApp and is no ticket yet
+    Route::get('problems',                    [VendorCareController::class, 'problems']);
+    Route::post('problems/{problem}/ticket',  [VendorCareController::class, 'ticket']);
+    Route::post('problems/{problem}/settle',  [VendorCareController::class, 'settle']);
+
+    // What runs by itself
+    Route::get('automation',                  [AutomationController::class, 'show']);
+    Route::patch('automation',                [AutomationController::class, 'update']);
+    Route::post('automation/link',            [AutomationController::class, 'link'])->middleware('throttle:10,1');
+    Route::post('automation/read-now',        [AutomationController::class, 'readNow'])->middleware('throttle:6,1');
+    Route::patch('automation/rules/{kind}',   [AutomationController::class, 'rule']);
 
     // Analytics
     Route::prefix('analytics')->group(function () {

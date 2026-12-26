@@ -23,6 +23,12 @@ class TicketResource extends JsonResource
             'priority'         => $this->priority,
             'subject'          => $this->subject,
             'description'      => $this->description,
+            'automatic'        => (bool) $this->automatic,
+            'source'           => $this->source,
+            'kind'             => $this->kind,
+            'times'            => $this->times,
+            'parcels'          => $this->parcels ?? [],
+            'said_at'          => $this->said_at?->toIso8601String(),
             'root_cause'       => $this->root_cause,
             'resolution_notes' => $this->resolution_notes,
             'vendor'           => $this->whenLoaded('vendor', fn () => $this->vendor ? [

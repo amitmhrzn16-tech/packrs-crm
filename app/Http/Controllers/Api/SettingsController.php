@@ -22,16 +22,23 @@ class SettingsController extends Controller
         'notify_on_sla',
     ];
 
-    public function index(): JsonResponse
+    /** Whoever holds one of these can write as Packrs, so only an admin gets them back. */
+    private const SECRET = ['slack_webhook', 'whatsapp_token'];
+
+    public function index(Request $request): JsonResponse
     {
         $values = AppSetting::many();
         // Surface .env fallbacks so the form shows sensible defaults the first time.
-        return response()->json([
-            'data' => array_merge([
-                'slack_webhook' => config('services.slack.webhook_url'),
-                'slack_channel' => config('services.slack.channel', '#support-tickets'),
-            ], $values),
-        ]);
+        $data = array_merge([
+            'slack_webhook' => config('services.slack.webhook_url'),
+            'slack_channel' => config('services.slack.channel', '#support-tickets'),
+        ], $values);
+        $u = $request->user();
+        if (!$u?->isAdmin() && !$u?->hasPermission('settings.manage')) {
+            $data = array_diff_key($data, array_flip(self::SECRET));
+        }
+
+        return response()->json(['data' => $data]);
     }
 
     public function update(Request $request): JsonResponse

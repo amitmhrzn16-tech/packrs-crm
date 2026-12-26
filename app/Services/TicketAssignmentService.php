@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Automation;
 use App\Models\Ticket;
 use App\Models\TicketLog;
 use App\Models\User;
@@ -64,6 +65,13 @@ class TicketAssignmentService
                 );
             }
 
+            // An automatic ticket rings the bell above. Slack and mail only if an
+            // admin switched them on, and never a WhatsApp: its "customer" is the
+            // vendor, who asked for nothing here.
+            if ($ticket->automatic && !Automation::current()->alerts_on) {
+                return $ticket->fresh(['assignee', 'logs']);
+            }
+
             // Fire notifications (queued via Laravel Notification system).
             try {
                 $assignee->notify(new AssignmentNotification($ticket));
@@ -81,7 +89,9 @@ class TicketAssignmentService
             }
 
             // Best-effort WhatsApp to customer — failures logged, not thrown.
-            $this->whatsapp->sendAssignmentUpdate($ticket, $assignee);
+            if (!$ticket->automatic) {
+                $this->whatsapp->sendAssignmentUpdate($ticket, $assignee);
+            }
 
             return $ticket->fresh(['assignee', 'logs']);
         });

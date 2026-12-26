@@ -46,6 +46,13 @@ return [
         'from'     => env('WHATSAPP_FROM_NUMBER'),
     ],
 
+    // Packrs accounting: vendors, parcels, COD and group problems (Automation page).
+    // The key is made there under Settings, Claude, and pasted on that page.
+    'accounting' => [
+        'url'      => env('ACCOUNTING_URL', 'https://accounts.packrscourier.com.np'),
+        'timezone' => 'Asia/Kathmandu',
+    ],
+
     'whatchimp' => [
         'base_url'         => env('WHATCHIMP_BASE_URL', 'https://app.whatchimp.com/api/v1'),
         'token'            => env('WHATCHIMP_API_TOKEN'),

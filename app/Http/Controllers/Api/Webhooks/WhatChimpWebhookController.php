@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Webhooks;
 
 use App\Http\Controllers\Controller;
+use App\Services\Automation\DirectMessages;
 use App\Services\BotConversationService;
 use App\Services\BotTicketService;
 use App\Services\WhatChimpService;
@@ -16,6 +17,7 @@ class WhatChimpWebhookController extends Controller
         private readonly BotConversationService $conversation,
         private readonly BotTicketService $tickets,
         private readonly WhatChimpService $whatchimp,
+        private readonly DirectMessages $direct,
     ) {}
 
     /**
@@ -64,6 +66,9 @@ class WhatChimpWebhookController extends Controller
             ];
 
             try {
+                if ($this->direct->heard($from, $text, $vendor)) {
+                    continue;
+                }
                 $result = $this->conversation->handle('whatsapp', $from, $text, $context);
                 $this->whatchimp->sendText($from, $result['reply']);
             } catch (\Throwable $e) {

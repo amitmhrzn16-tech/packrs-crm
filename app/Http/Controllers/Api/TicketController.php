@@ -52,6 +52,12 @@ class TicketController extends Controller
                 $q->where('name', 'like', "%{$vendorName}%");
             });
         }
+        if ($kind = $request->query('kind')) {
+            $query->where('kind', $kind);
+        }
+        if ($request->boolean('automatic')) {
+            $query->where('automatic', true);
+        }
         if ($search = $request->query('q')) {
             $query->where(function ($q) use ($search) {
                 $q->where('tracking_code', 'like', "%{$search}%")
@@ -227,7 +233,10 @@ class TicketController extends Controller
             $data['resolution_notes'] ?? null,
         );
 
-        $this->whatsapp->sendResolutionConfirmation($ticket);
+        // Nobody wrote to the vendor when it was made, so nobody does now.
+        if (!$ticket->automatic) {
+            $this->whatsapp->sendResolutionConfirmation($ticket);
+        }
 
         return new TicketResource($ticket->load(['assignee', 'creator', 'vendor', 'logs.actor']));
     }

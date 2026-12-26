@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Automation;
 use App\Models\Vendor;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ class VendorController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $q = Vendor::query()->withCount('tickets');
+        $q = Vendor::query()->with('figures')->withCount(['tickets', 'tickets as open_tickets_count' => fn ($t) => $t->whereNotIn('status', ['resolved', 'cancelled'])]);
 
         if ($type = $request->query('type')) {
             $q->where('type', $type);
@@ -27,7 +28,17 @@ class VendorController extends Controller
             });
         }
 
-        return response()->json(['data' => $q->orderBy('name')->get()]);
+        $user = $request->user();
+
+        return response()->json([
+            'data' => $q->orderBy('name')->get()->map(fn (Vendor $v) => [
+                ...$v->only(['id', 'type', 'name', 'full_name', 'phone', 'email', 'address', 'is_active', 'tickets_count', 'open_tickets_count', 'created_at']),
+                'from_accounting' => $v->accounting_name !== null,
+                'figures'         => $v->figures?->forPerson($user),
+            ]),
+            'sees_cod' => $user->hasPermission('cod.view'),
+            'read_at'  => Automation::current()->figures_read_at?->toIso8601String(),
+        ]);
     }
 
     public function store(Request $request): JsonResponse

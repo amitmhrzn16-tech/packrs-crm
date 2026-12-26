@@ -18,6 +18,7 @@ class Ticket extends Model
         'subject', 'description', 'assigned_to', 'created_by',
         'root_cause', 'resolution_notes', 'assigned_at', 'resolved_at', 'sla_alerted_at',
         'source', 'inactivity_alerted_at', 'team_shared_at',
+        'automatic', 'kind', 'times', 'parcels', 'said_at',
     ];
 
     protected function casts(): array
@@ -28,6 +29,10 @@ class Ticket extends Model
             'sla_alerted_at'        => 'datetime',
             'inactivity_alerted_at' => 'datetime',
             'team_shared_at'        => 'datetime',
+            'automatic'             => 'boolean',
+            'times'                 => 'integer',
+            'parcels'               => 'array',
+            'said_at'               => 'datetime',
         ];
     }
 

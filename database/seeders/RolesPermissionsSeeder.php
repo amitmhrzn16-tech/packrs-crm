@@ -16,6 +16,7 @@ class RolesPermissionsSeeder extends Seeder
             ['key' => 'tickets.manage',  'module' => 'tickets',    'label' => 'Create / edit / assign tickets'],
             ['key' => 'vendors.view',    'module' => 'vendors',    'label' => 'View vendors / clients'],
             ['key' => 'vendors.manage',  'module' => 'vendors',    'label' => 'Create / edit vendors'],
+            ['key' => 'cod.view',        'module' => 'vendors',    'label' => "See vendors' COD"],
             ['key' => 'analytics.view',  'module' => 'analytics',  'label' => 'View analytics'],
             ['key' => 'team.view',       'module' => 'team',       'label' => 'View team'],
             ['key' => 'team.manage',     'module' => 'team',       'label' => 'Create / edit team members'],
@@ -45,7 +46,7 @@ class RolesPermissionsSeeder extends Seeder
                 'is_system' => true,
                 'permissions' => [
                     'dashboard.view', 'tickets.view', 'tickets.manage',
-                    'vendors.view', 'vendors.manage', 'analytics.view',
+                    'vendors.view', 'vendors.manage', 'cod.view', 'analytics.view',
                     'team.view', 'todos.view', 'todos.manage', 'todos.report',
                     'rates.view', 'rates.manage',
                 ],
